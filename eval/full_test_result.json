@@ -1,0 +1,275 @@
+{
+  "results": [
+    {
+      "name": "actuator.health",
+      "pass": true,
+      "detail": "{'status': 'UP'}"
+    },
+    {
+      "name": "auth.login.candidate",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "auth.login.recruiter",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "FR-ID-01.register",
+      "pass": true,
+      "detail": "(200, 'ok')"
+    },
+    {
+      "name": "auth.register.duplicate.rejected",
+      "pass": true,
+      "detail": "(409, '邮箱已注册')"
+    },
+    {
+      "name": "auth.protected.401",
+      "pass": true,
+      "detail": "401"
+    },
+    {
+      "name": "FR-CN-02.mic.required",
+      "pass": true,
+      "detail": "(400, '麦克风同意为进入房间的最低要求')"
+    },
+    {
+      "name": "FR-CN-01.practice.consent",
+      "pass": true,
+      "detail": "{'id': 'a0c95c55-0c59-4734-b50f-c71e56c09951', 'signed': True, 'micOk': True, 'version': '2026-09-16', 'mode': 'PRACTICE', 'metricsOk': True, 'recordingOk': False, 'cameraOk': False, 'transcriptOk': True}"
+    },
+    {
+      "name": "FR-CN-01.assessment.independent",
+      "pass": true,
+      "detail": "ASSESSMENT"
+    },
+    {
+      "name": "FR-CN-01.block.without.consent",
+      "pass": true,
+      "detail": "(403, '请先签署ONEWAY模式知情同意书')"
+    },
+    {
+      "name": "FR-CV-01.upload.parse",
+      "pass": true,
+      "detail": "{\"skills\":[\"Java\",\"Spring\",\"Redis\"],\"projects\":\"交易链路限流\\n经历：三年后端\",\"experience\":\"三年后端\",\"education\":\"\"}"
+    },
+    {
+      "name": "FR-CV-01.profile.edit",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "FR-RP-01.list",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "FR-RP-05.catalog",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "FR-RP-05.catalog.excludes.draft",
+      "pass": true,
+      "detail": "('5c207a3e-a61a-4151-8ecc-49c45b112dc8', ['bc4c1c99-9a98-463b-8817-378d6ddfe06a'])"
+    },
+    {
+      "name": "FR-RP-02.generate",
+      "pass": true,
+      "detail": "5"
+    },
+    {
+      "name": "FR-RP-02.generate.keeps.ids",
+      "pass": true,
+      "detail": "(['b285e6dd-bb1e-4007-b047-2041a8c6c595', '66395212-fc88-4690-8919-fbfa5369c047', 'd5171ba3-50ba-4917-b4ef-3f3964eb96f2', 'dde27819-5eb6-4a2b-a34f-695be2f3ed32', 'e679025d-d443-4185-a40b-bef31ab611b4'], ['b285e6dd-bb1e-4007-b047-2041a8c6c595', '66395212-fc88-4690-8919-fbfa5369c047', 'd5171ba3-50ba-4917-b4ef-3f3964eb96f2', 'dde27819-5eb6-4a2b-a34f-695be2f3ed32', 'e679025d-d443-4185-a40b-bef31ab611b4'])"
+    },
+    {
+      "name": "FR-RP-03.bars",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "FR-RP-01.update",
+      "pass": true,
+      "detail": "(200, 'ok')"
+    },
+    {
+      "name": "FR-INT-01.create.practice",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "FR-INT-11/12.ready.baseline",
+      "pass": true,
+      "detail": "READY"
+    },
+    {
+      "name": "FR-INT-02.start",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "FR-INT-02.illegal.409",
+      "pass": true,
+      "detail": "(409, '当前状态不能开始: IN_PROGRESS')"
+    },
+    {
+      "name": "FR-INT-07.practice.pause",
+      "pass": true,
+      "detail": "PAUSED"
+    },
+    {
+      "name": "FR-INT-02.turn.while.paused.409",
+      "pass": true,
+      "detail": "(409, '会话未进行中')"
+    },
+    {
+      "name": "FR-INT-07.practice.resume",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "FR-INT-08.restore",
+      "pass": true,
+      "detail": "30"
+    },
+    {
+      "name": "FR-VS-01.no.camera.zero.request",
+      "pass": true,
+      "detail": "(403, '未同意摄像头采集，不抽帧')"
+    },
+    {
+      "name": "FR-INT-07.assessment.retry.403",
+      "pass": true,
+      "detail": "(403, '评估模式禁止重答')"
+    },
+    {
+      "name": "FR-INT-07.assessment.pause.403",
+      "pass": true,
+      "detail": "(403, '评估模式不可暂停')"
+    },
+    {
+      "name": "FR-SC.finalize",
+      "pass": true,
+      "detail": "88.0"
+    },
+    {
+      "name": "FR-SC-04.visual.excluded",
+      "pass": true,
+      "detail": "{'CONTENT'}"
+    },
+    {
+      "name": "FR-SC.competency.names",
+      "pass": true,
+      "detail": "['系统设计', 'Ownership', '协作沟通', '专业深度', '结构化表达']"
+    },
+    {
+      "name": "FR-SC.uncovered.null.score",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "FR-SC-01.evidence.required",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "FR-SC-08.training",
+      "pass": true,
+      "detail": "['用 15 分钟把最近一个项目按 STAR 重写，结果必须带数字。']"
+    },
+    {
+      "name": "FR-SC-08.training.uses.human.name",
+      "pass": true,
+      "detail": "['用 15 分钟把最近一个项目按 STAR 重写，结果必须带数字。']"
+    },
+    {
+      "name": "FR-SC-02.delivery.separate",
+      "pass": true,
+      "detail": "36.0"
+    },
+    {
+      "name": "FR-SC-05.quote.present",
+      "pass": true,
+      "detail": "['背景是交易链路，我设计限流和降级，结果压测后成功率仍有 99%。']"
+    },
+    {
+      "name": "FR-AU-01.view.report",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "FR-SC-07.replay",
+      "pass": true,
+      "detail": "['events', 'questions']"
+    },
+    {
+      "name": "FR-RC-01.pipeline",
+      "pass": true,
+      "detail": "(200, 8)"
+    },
+    {
+      "name": "FR-RC-01.scores.separated",
+      "pass": true,
+      "detail": "{'id': '1fa86db2-34b0-49ce-97e9-f04842a7c331', 'status': 'COMPLETED', 'mode': 'PRACTICE', 'candidateId': '705fab46-9562-43b0-8230-3ac48ff0ead0', 'createdAt': '2026-09-16T14:00:09.850Z', 'targetTitle': '后端工程师', 'hiringScore': 88.0, 'deliveryScore': 36.0, 'coverage': 1.0, 'visualExcludedFromHiring': True}"
+    },
+    {
+      "name": "FR-RC-02.compare",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "FR-RC-03.reason.required",
+      "pass": true,
+      "detail": "(400, '改分必须填写理由')"
+    },
+    {
+      "name": "FR-RC-03.override",
+      "pass": true,
+      "detail": "{'score': 91.0, 'modelScore': 88.0, 'overrideReason': '复核：结果可验证', 'id': 'cb2d5e81-94af-412a-a228-1f110bdba758'}"
+    },
+    {
+      "name": "FR-AU-01.export",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "FR-AU-01.audit.override",
+      "pass": true,
+      "detail": "['OVERRIDE_SCORE']"
+    },
+    {
+      "name": "FR-EV-01.goldens9",
+      "pass": true,
+      "detail": "9"
+    },
+    {
+      "name": "FR-EV-04.forbidden.empty",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "FR-EV.excellent.beats.empty",
+      "pass": true,
+      "detail": "([72.0, 88.0, 72.0], [55.0, 55.0, 35.0])"
+    },
+    {
+      "name": "FR-ID-02.role.guard",
+      "pass": true,
+      "detail": "403"
+    },
+    {
+      "name": "FR-INT-01.invalid.mode",
+      "pass": true,
+      "detail": "(400, '非法模式')"
+    },
+    {
+      "name": "FR-EV-03.metrics",
+      "pass": true,
+      "detail": "['interviewos.followup']"
+    }
+  ],
+  "failed": []
+}
