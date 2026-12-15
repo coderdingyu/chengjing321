@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>澄镜 ChengJing v2 · 视觉样稿评审工作台（C+D 双主题定稿）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', '"PingFang SC"', '"HarmonyOS Sans SC"', '"Microsoft YaHei"', 'system-ui', 'sans-serif'],
+              mono: ['ui-monospace', 'SFMono-Regular', '"Cascadia Code"', 'Consolas', 'monospace']
+            },
+            colors: {
+              shell: {
+                950: '#07090E',
+                900: '#0C0F17',
+                850: '#111521',
+                800: '#161B29',
+                700: '#21283B'
+              }
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --accent: #FF7A59;
+      --accent-glow: rgba(255, 122, 89, 0.17);
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overflow-x: hidden;
+      background-color: #07090E;
+      font-feature-settings: "cv11", "ss01";
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .tnum {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Studio blueprint backdrop visible in Tablet / Mobile viewport modes */
+    .stage-backdrop {
+      background-color: #080A11;
+      background-image:
+        radial-gradient(65% 55% at 50% 0%, var(--accent-glow), transparent 72%),
+        radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px);
+      background-size: 100% 100%, 20px 20px;
+      transition: background-image 300ms ease;
+    }
+    /* Smooth centered viewport shell transition */
+    .viewport-shell {
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #0C0F17;
+      transition:
+        width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        height 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-radius 240ms ease,
+        box-shadow 240ms ease;
+    }
+    .viewport-shell[data-vp="desktop"] {
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .viewport-shell[data-vp="tablet"] {
+      width: min(768px, 100%);
+      height: calc(100% - 20px);
+      border-radius: 16px;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.13),
+        0 28px 70px -16px rgba(0, 0, 0, 0.78);
+    }
+    .viewport-shell[data-vp="mobile"] {
+      width: min(390px, 100%);
+      height: calc(100% - 20px);
+      border-radius: 22px;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.16),
+        0 28px 70px -14px rgba(0, 0, 0, 0.85);
+    }
+    @media (max-width: 639px) {
+      .viewport-shell[data-vp="tablet"],
+      .viewport-shell[data-vp="mobile"] {
+        height: 100%;
+        border-radius: 0;
+      }
+    }
+
+    /* Drawer slide animation */
+    .notes-drawer {
+      transform: translateX(100%);
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 200ms ease;
+    }
+    .notes-drawer.is-open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Loading progress bar */
+    .load-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+      z-index: 30;
+    }
+    .load-bar.is-active {
+      opacity: 1;
+    }
+    .load-bar::after {
+      content: "";
+      display: block;
+      width: 42%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, #FF7A59, #FFD166, #38CFA0, transparent);
+      animation: slideLoad 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    @keyframes slideLoad {
+      from { transform: translateX(-110%); }
+      to { transform: translateX(320%); }
+    }
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-once {
+      animation: spinOnce 480ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Thin custom scrollbar for drawer */
+    .drawer-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .drawer-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .drawer-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+    .drawer-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    :focus-visible {
+      outline: 2px solid #FF8364;
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans text-slate-100 flex flex-col h-dvh w-full overflow-hidden select-none">
+
+  <!-- ==================== Top Compact Review Control Bar ==================== -->
+  <header
+    id="controlBar"
+    class="relative z-30 shrink-0 w-full bg-shell-900/95 backdrop-blur-md border-b border-white/[0.08] px-2.5 sm:px-3.5 py-1.5 min-[1400px]:py-0 min-[1400px]:h-[54px] flex flex-wrap min-[1400px]:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5"
+  >
+    <!-- Brand & Workbench Title -->
+    <div class="flex items-center gap-2 min-w-0 shrink-0 order-1">
+      <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-[#FF7A59] via-[#FFB36B] to-[#38CFA0] p-[1px] shadow-sm shrink-0">
+        <div class="w-full h-full rounded-[7px] bg-shell-900 flex items-center justify-center">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="7" stroke="#FFF2EC" stroke-width="2" />
+            <path d="M9.2 10.6A3.4 3.4 0 0 1 11.8 8" stroke="#FF8364" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="font-semibold text-[13.5px] tracking-tight text-white whitespace-nowrap">澄镜</span>
+        <span class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-white/[0.07] text-slate-300 border border-white/[0.07] whitespace-nowrap tnum">v2 评审台</span>
+        <span class="hidden sm:inline-flex items-center gap-1 text-[10.5px] font-medium px-1.5 py-0.5 rounded-full bg-orange-500/15 text-orange-300 border border-orange-400/25 whitespace-nowrap" title="已正式拍板 C · Warm（亮色）+ D · Warm Night（深色）作为生产环境双主题">
+          ★ C+D 双主题定稿
+        </span>
+      </div>
+    </div>
+
+    <!-- Primary Target Switcher (5 Targets: A / B / C ★ / D ★ / Avatar Lab) -->
+    <nav
+      aria-label="视觉方案切换"
+      id="schemeNav"
+      class="order-3 min-[1400px]:order-2 w-full min-[1400px]:w-auto min-w-0 grid grid-cols-2 sm:flex sm:flex-wrap min-[1400px]:flex-nowrap items-center gap-1 bg-shell-950/90 p-1 rounded-xl border border-white/[0.07]"
+    >
+      <button
+        type="button"
+        data-scheme="a-clarity"
+        class="scheme-btn group flex items-center justify-center sm:justify-start gap-1.5 px-2 py-1.5 min-[1400px]:py-1 rounded-lg text-[11.5px] font-medium transition-all min-w-0"
+        title="快捷键 1 · A · Clarity 明亮专业风（探索对比稿）"
+      >
+        <span class="w-2 h-2 rounded-full shrink-0 bg-[#4F46E5] ring-2 ring-[#4F46E5]/30"></span>
+        <span class="truncate">A · Clarity 明亮</span>
+      </button>
+
+      <button
+        type="button"
+        data-scheme="b-studio"
+        class="scheme-btn group flex items-center justify-center sm:justify-start gap-1.5 px-2 py-1.5 min-[1400px]:py-1 rounded-lg text-[11.5px] font-medium transition-all min-w-0"
+        title="快捷键 2 · B · Studio 深色科技风（探索对比稿）"
+      >
+        <span class="w-2 h-2 rounded-full shrink-0 bg-[#22D3EE] ring-2 ring-[#22D3EE]/30"></span>
+        <span class="truncate">B · Studio 深色</span>
+      </button>
+
+      <button
+        type="button"
+        data-scheme="c-warm"
+        class="scheme-btn group flex items-center justify-center sm:justify-start gap-1.5 px-2 py-1.5 min-[1400px]:py-1 rounded-lg text-[11.5px] font-medium transition-all min-w-0"
+        title="快捷键 3 · C · Warm 温暖教练风（正式定稿 · 亮色主题）"
+      >
+        <span class="w-2 h-2 rounded-full shrink-0 bg-[#FF7A59] ring-2 ring-[#FF7A59]/35"></span>
+        <span class="truncate">C · Warm 温暖教练</span>
+        <span class="shrink-0 px-1 py-0.2 rounded text-[10px] font-semibold bg-orange-500/20 text-orange-300 border border-orange-400/30 leading-tight">定稿·亮</span>
+      </button>
+
+      <button
+        type="button"
+        data-scheme="d-warm-dark"
+        class="scheme-btn group flex items-center justify-center sm:justify-start gap-1.5 px-2 py-1.5 min-[1400px]:py-1 rounded-lg text-[11.5px] font-medium transition-all min-w-0"
+        title="快捷键 4 · D · Warm Night 温暖夜色（正式定稿 · 深色主题）"
+      >
+        <span class="w-2 h-2 rounded-full shrink-0 bg-[#FFD166] ring-2 ring-[#FF8364]/40"></span>
+        <span class="truncate">D · Warm Night 夜色</span>
+        <span class="shrink-0 px-1 py-0.2 rounded text-[10px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30 leading-tight">定稿·暗</span>
+      </button>
+
+      <button
+        type="button"
+        data-scheme="avatar-lab"
+        class="scheme-btn col-span-2 sm:col-span-1 group flex items-center justify-center sm:justify-start gap-1.5 px-2 py-1.5 min-[1400px]:py-1 rounded-lg text-[11.5px] font-medium transition-all min-w-0"
+        title="快捷键 5 · 虚拟面试官实验室（3D VRM 实时口型 vs 抽象声波光球）"
+      >
+        <span class="w-2 h-2 rounded-full shrink-0 bg-gradient-to-tr from-[#3F5EFB] to-[#38CFA0] ring-2 ring-[#3F5EFB]/30"></span>
+        <span class="truncate">虚拟面试官实验室</span>
+      </button>
+    </nav>
+
+    <!-- Sub-page Switcher + Viewport Width Switcher -->
+    <div class="order-4 min-[1400px]:order-3 w-full sm:w-auto flex items-center justify-between sm:justify-start gap-1.5 min-w-0">
+      <!-- Sub-page Switcher (Home / Room, or Lab badge) -->
+      <div
+        id="subpageGroup"
+        role="group"
+        aria-label="子页面切换"
+        class="flex items-center bg-shell-950/90 p-0.5 rounded-lg border border-white/[0.07] min-w-0 shrink-0"
+      >
+        <button
+          type="button"
+          data-page="home"
+          id="btnPageHome"
+          class="subpage-btn flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-medium transition-all whitespace-nowrap"
+          title="快捷键 H · 首页工作台 (home.html)"
+        >
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 shrink-0"></i>
+          <span>首页<span class="hidden md:inline">工作台</span></span>
+        </button>
+        <button
+          type="button"
+          data-page="room"
+          id="btnPageRoom"
+          class="subpage-btn flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-medium transition-all whitespace-nowrap"
+          title="快捷键 R · 沉浸面试间 (room.html)"
+        >
+          <i data-lucide="mic" class="w-3.5 h-3.5 shrink-0"></i>
+          <span><span class="hidden md:inline">沉浸</span>面试间</span>
+        </button>
+      </div>
+
+      <!-- Quick C <-> D Day/Night Toggle Pill (shown when viewing C or D) -->
+      <button
+        type="button"
+        id="pairToggleBtn"
+        class="hidden lg:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-orange-500/10 hover:bg-orange-500/20 border border-orange-400/25 text-orange-200 text-[11px] font-medium transition-all whitespace-nowrap shrink-0"
+        title="快捷键 N · 在定稿双主题 C（温暖亮色）与 D（温暖夜色）之间一键切换"
+      >
+        <span id="pairToggleLabel">🌙 切夜色 D</span>
+      </button>
+
+      <!-- Contextual pill shown when Avatar Lab is selected -->
+      <div
+        id="labModeBadge"
+        class="hidden items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/10 border border-indigo-400/20 text-indigo-200 text-[11.5px] font-medium min-w-0 truncate"
+        title="对比 3D VRM 实时口型形象 vs 抽象声波光球"
+      >
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-400 shrink-0"></i>
+        <span class="truncate">3D VRM vs 声波光球</span>
+      </div>
+
+      <!-- Viewport Switcher -->
+      <div
+        role="group"
+        aria-label="视口宽度切换"
+        class="flex items-center bg-shell-950/90 p-0.5 rounded-lg border border-white/[0.07] shrink-0 tnum"
+      >
+        <button
+          type="button"
+          data-vp="desktop"
+          class="vp-btn flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-md text-[11.5px] font-medium transition-all whitespace-nowrap"
+          title="桌面视口 100%（快捷键 D）"
+        >
+          <i data-lucide="monitor" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="hidden 2xl:inline">桌面 </span><span>100%</span>
+        </button>
+        <button
+          type="button"
+          data-vp="tablet"
+          class="vp-btn flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-md text-[11.5px] font-medium transition-all whitespace-nowrap"
+          title="平板视口 768px（快捷键 T）"
+        >
+          <i data-lucide="tablet" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="hidden 2xl:inline">平板 </span><span>768<span class="hidden sm:inline">px</span></span>
+        </button>
+        <button
+          type="button"
+          data-vp="mobile"
+          class="vp-btn flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-md text-[11.5px] font-medium transition-all whitespace-nowrap"
+          title="手机视口 390px（快捷键 M）"
+        >
+          <i data-lucide="smartphone" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="hidden 2xl:inline">手机 </span><span>390<span class="hidden sm:inline">px</span></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Review Utilities: Design Notes Drawer + Refresh + Open in New Tab -->
+    <div class="order-2 min-[1400px]:order-4 flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <button
+        type="button"
+        id="toggleNotesBtn"
+        aria-expanded="false"
+        aria-controls="notesDrawer"
+        class="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-[12px] font-medium border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-slate-200 transition-all whitespace-nowrap"
+        title="展开/收起当前方案设计说明与色板（快捷键 I）"
+      >
+        <i data-lucide="palette" class="w-3.5 h-3.5 text-orange-300 shrink-0"></i>
+        <span>设计说明</span>
+        <kbd class="hidden md:inline-block px-1 py-0.2 text-[10px] font-mono rounded bg-white/[0.08] text-slate-300">I</kbd>
+      </button>
+
+      <button
+        type="button"
+        id="refreshBtn"
+        class="flex items-center justify-center w-8 h-8 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.09] text-slate-300 hover:text-white transition-all shrink-0"
+        aria-label="刷新当前视图"
+        title="刷新当前视图"
+      >
+        <i data-lucide="rotate-cw" id="refreshIcon" class="w-3.5 h-3.5"></i>
+      </button>
+
+      <a
+        id="openExternalBtn"
+        href="./c-warm/home.html"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-[12px] font-medium bg-[#FF7A59]/90 hover:bg-[#FF7A59] text-white shadow-sm transition-all whitespace-nowrap"
+        title="在新标签页中独立打开当前样稿"
+      >
+        <span class="hidden sm:inline">独立打开</span>
+        <span class="sm:hidden">打开</span>
+        <span aria-hidden="true" class="text-[12px] leading-none font-semibold">↗</span>
+      </a>
+    </div>
+
+    <!-- Subtle loading bar -->
+    <div id="loadBar" class="load-bar" aria-hidden="true"></div>
+  </header>
+
+  <!-- ==================== Interactive Preview Stage ==================== -->
+  <main class="relative flex-1 min-h-0 w-full stage-backdrop flex items-center justify-center overflow-hidden">
+    <div id="viewportShell" data-vp="desktop" class="viewport-shell">
+      <!-- Slim device header shown ONLY in 768px / 390px framed modes (never overlaps mockup UI) -->
+      <div
+        id="deviceBezelBar"
+        class="hidden shrink-0 h-7 px-3 bg-shell-900/95 border-b border-white/[0.08] items-center justify-between text-[11px] text-slate-400 tnum"
+      >
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="w-2 h-2 rounded-full bg-emerald-400/80"></span>
+          <span id="bezelViewportLabel" class="font-medium text-slate-300 truncate">平板视口 · 768px</span>
+        </div>
+        <code id="bezelPathLabel" class="font-mono text-[10.5px] text-slate-400 truncate">./c-warm/home.html</code>
+      </div>
+
+      <!-- Full-height live preview iframe -->
+      <iframe
+        id="previewFrame"
+        src="./c-warm/home.html"
+        title="澄镜 v2 样稿实时交互预览"
+        class="w-full flex-1 min-h-0 border-0 bg-white"
+        allow="microphone; camera; autoplay; clipboard-write"
+      ></iframe>
+    </div>
+
+    <!-- Mobile backdrop overlay when drawer is open on small screens -->
+    <div
+      id="drawerBackdrop"
+      class="fixed inset-0 z-30 bg-black/50 backdrop-blur-[1px] hidden sm:hidden"
+      aria-hidden="true"
+    ></div>
+
+    <!-- ==================== Collapsible Design Notes Drawer ==================== -->
+    <aside
+      id="notesDrawer"
+      aria-label="当前方案设计说明"
+      class="notes-drawer select-text absolute top-0 right-0 bottom-0 z-40 w-full sm:w-[430px] max-w-full bg-shell-900/95 backdrop-blur-xl border-l border-white/[0.1] shadow-2xl flex flex-col"
+    >
+      <!-- Drawer Header -->
+      <div class="shrink-0 px-4 py-3.5 border-b border-white/[0.08] flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center flex-wrap gap-1.5 mb-1">
+            <span
+              id="drawerBadge"
+              class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-orange-500/20 text-orange-300 border border-orange-400/30"
+            >正式定稿 · 亮色主题</span>
+            <code
+              id="drawerPath"
+              class="text-[11px] font-mono text-slate-400 truncate"
+            >./c-warm/home.html</code>
+          </div>
+          <h2 id="drawerTitle" class="text-[15px] font-semibold text-white tracking-tight truncate">
+            C · Warm 温暖教练风
+          </h2>
+          <p id="drawerSubtitle" class="text-[12px] text-slate-400 mt-0.5 leading-relaxed">
+            奶油白底 + 暖珊瑚主色 + 鼓励式微文案与表情化眨眼光球
+          </p>
+        </div>
+        <button
+          type="button"
+          id="closeNotesBtn"
+          class="w-7 h-7 rounded-lg flex items-center justify-center bg-white/[0.05] hover:bg-white/[0.1] text-slate-400 hover:text-white transition-colors shrink-0"
+          aria-label="收起设计说明"
+          title="收起（Esc）"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Drawer Scrollable Content -->
+      <div class="flex-1 min-h-0 overflow-y-auto drawer-scroll p-4 space-y-5 text-[12.5px]">
+
+        <!-- Official Finalized C + D Dual-Theme Banner -->
+        <section class="rounded-xl p-3 bg-gradient-to-br from-orange-500/[0.14] via-amber-500/[0.08] to-emerald-500/[0.08] border border-orange-400/30">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-[11.5px] font-semibold text-orange-200 flex items-center gap-1.5">
+              <span>★ 正式拍板双主题系统（C 亮色 + D 夜色）</span>
+            </span>
+          </div>
+          <p class="text-[11.5px] text-slate-200/90 leading-relaxed mb-2.5">
+            生产环境已选定 <strong class="text-orange-300">C · Warm</strong>（日间亮色）与同家族 <strong class="text-amber-200">D · Warm Night</strong>（温暖夜色）配对作为正式双主题，共享圆润几何与眨眼声波光球；A 与 B 保留作为前期风格探索对比。
+          </p>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              id="jumpWarmLightBtn"
+              class="px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] text-orange-200 transition-colors truncate"
+            >
+              ☀ 查看 C · 温暖亮色
+            </button>
+            <button
+              type="button"
+              id="jumpWarmDarkBtn"
+              class="px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] text-amber-200 transition-colors truncate"
+            >
+              🌙 查看 D · 温暖夜色
+            </button>
+          </div>
+        </section>
+
+        <!-- 1. Visual Persona Keywords -->
+        <section>
+          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-400"></i>
+            <span>视觉气质关键词</span>
+          </h3>
+          <div id="drawerKeywords" class="flex flex-wrap gap-1.5"></div>
+        </section>
+
+        <!-- 2. Exact Color Palette Swatches (Click to copy HEX) -->
+        <section>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <i data-lucide="pipette" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <span>主色板色卡（源自 NOTES.md）</span>
+            </h3>
+            <span class="text-[11px] text-slate-500">点击色卡复制色值</span>
+          </div>
+          <div id="drawerSwatches" class="grid grid-cols-2 gap-1.5"></div>
+        </section>
+
+        <!-- 3. Design System Tokens & Core Highlights -->
+        <section>
+          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+            <i data-lucide="layers" class="w-3.5 h-3.5 text-violet-400"></i>
+            <span>排版、圆角与关键设计决策</span>
+          </h3>
+          <ul id="drawerTokens" class="space-y-1.5 text-slate-300 leading-relaxed bg-white/[0.03] border border-white/[0.06] rounded-xl p-3"></ul>
+        </section>
+
+        <!-- 4. Portfolio Pros & Trade-offs Comparison -->
+        <section>
+          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+            <i data-lucide="scale" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>作品集展示优劣对比</span>
+          </h3>
+          <div class="space-y-2">
+            <div class="rounded-xl p-3 bg-emerald-500/[0.07] border border-emerald-500/20">
+              <div class="text-[11.5px] font-semibold text-emerald-300 mb-1 flex items-center gap-1">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>作品集优势（Pros）</span>
+              </div>
+              <p id="drawerPros" class="text-slate-200 leading-relaxed text-[12px]"></p>
+            </div>
+            <div class="rounded-xl p-3 bg-amber-500/[0.07] border border-amber-500/20">
+              <div class="text-[11.5px] font-semibold text-amber-300 mb-1 flex items-center gap-1">
+                <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>取舍与互补策略（Trade-offs）</span>
+              </div>
+              <p id="drawerCons" class="text-slate-300 leading-relaxed text-[12px]"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Cross-scheme Portfolio Quick Matrix -->
+        <section class="rounded-xl p-3 bg-white/[0.025] border border-white/[0.07]">
+          <h3 class="text-[11.5px] font-semibold text-slate-200 mb-2 flex items-center gap-1.5">
+            <i data-lucide="compass" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span>五套视图演进脉络（作品集叙事建议）</span>
+          </h3>
+          <div class="space-y-1.5 text-[11.5px] text-slate-300 leading-relaxed">
+            <p><strong class="text-orange-300">★ C · Warm（定稿亮色）</strong>：奶油暖底 + 珊瑚薄荷语汇 + 表情化光球，塑造「陪伴式成长教练」核心品牌识别。</p>
+            <p><strong class="text-amber-200">★ D · Warm Night（定稿深色）</strong>：可可暖夜底（#171311）与 C 语义令牌 1:1 映射，兼顾夜间长时练习护眼与沉浸感，告别冰冷霓虹。</p>
+            <p><strong class="text-blue-300">★ 形象实验室（双引擎定稿）</strong>：同台验证 3D VRM 五元音口型与 2D 声波光球，支撑前端双模式自由切换架构。</p>
+            <p><strong class="text-indigo-300">A · Clarity / B · Studio（探索稿）</strong>：分别代表经典浅色 SaaS 与冷峻极客暗色方向，保留在作品集中展现完整视觉推导过程。</p>
+          </div>
+        </section>
+
+        <!-- 6. Keyboard Shortcuts Guide -->
+        <section class="rounded-xl p-3 bg-shell-950/90 border border-white/[0.07]">
+          <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
+            <i data-lucide="keyboard" class="w-3.5 h-3.5 text-slate-300"></i>
+            <span>评审台快捷键提示</span>
+          </h3>
+          <div class="grid grid-cols-1 gap-y-2 text-[11.5px]">
+            <div class="flex items-center justify-between gap-2 min-w-0">
+              <span class="text-slate-400 truncate">切换 5 个预览对象（A/B/C/D/Lab）</span>
+              <span class="flex items-center gap-1 font-mono text-[10.5px] shrink-0">
+                <kbd class="px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-200">1</kbd>
+                <kbd class="px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-200">2</kbd>
+                <kbd class="px-1.5 py-0.5 rounded bg-orange-500/25 text-orange-200">3</kbd>
+                <kbd class="px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200">4</kbd>
+                <kbd class="px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-200">5</kbd>
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-2 min-w-0">
+              <span class="text-slate-400 truncate">切换 首页工作台 / 沉浸面试间</span>
+              <span class="flex items-center gap-1 font-mono text-[10.5px] shrink-0">
+                <kbd class="px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-200">H</kbd>
+                <kbd class="px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-200">R</kbd>
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-2 min-w-0">
+              <span class="text-slate-400 truncate">定稿双主题 C ↔ D 日夜互切</span>
+              <span class="flex items-center gap-1 font-mono text-[10.5px] shrink-0">
+                <kbd class="px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-200">N</kbd>
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-2 min-w-0">
+              <span class="text-slate-400 truncate">切换 桌面 / 平板 / 手机视口</span>
+              <span class="flex items-center gap-1 font-mono text-[10.5px] shrink-0">
+                <kbd class="px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-200">D</kbd>
+                <kbd class="px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-200">T</kbd>
+                <kbd class="px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-200">M</kbd>
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-2 min-w-0">
+              <span class="text-slate-400 truncate">展开或收起设计说明抽屉</span>
+              <span class="flex items-center gap-1 font-mono text-[10.5px] shrink-0">
+                <kbd class="px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-200">I</kbd>
+                <kbd class="px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-200">Esc</kbd>
+              </span>
+            </div>
+          </div>
+          <p class="mt-2 text-[11px] text-slate-500 leading-normal">
+            注：焦点在顶部控制栏或本抽屉时快捷键生效，避免干扰内嵌面试间与实验室自身的 1–4 状态演示热键。
+          </p>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Floating Toast Feedback -->
+    <div
+      id="toast"
+      role="status"
+      aria-live="polite"
+      class="pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full bg-shell-850/95 border border-white/15 text-[12px] text-slate-100 shadow-xl opacity-0 translate-y-2 transition-all duration-200"
+    ></div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ==================== Scheme Metadata (Exact Hex from NOTES.md) ==================== */
+      const SCHEMES = {
+        'a-clarity': {
+          key: 'a-clarity',
+          isFinalized: false,
+          badge: '前期探索稿 · 风格 A',
+          badgeClass: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30',
+          title: 'A · Clarity 明亮专业风',
+          subtitle: '白/浅灰底专业 SaaS 工作台 + 深色沉浸舞台唯一视觉焦点',
+          accent: '#4F46E5',
+          accentGlow: 'rgba(79, 70, 229, 0.18)',
+          hasSubpages: true,
+          pages: {
+            home: './a-clarity/home.html',
+            room: './a-clarity/room.html'
+          },
+          keywords: [
+            '明亮专业 SaaS',
+            '细边框轻阴影层级',
+            '单页面唯一主色 CTA',
+            '浅色工作台 × 深色面试舞台',
+            '参考 Linear / Notion / 飞书'
+          ],
+          swatches: [
+            { name: '画布底色 Canvas', hex: '#F7F8FA' },
+            { name: '纯白卡片 Surface', hex: '#FFFFFF' },
+            { name: '细分割边框 Line', hex: '#E7E9F0' },
+            { name: '主文字 Ink 900', hex: '#0F172A' },
+            { name: '次级文字 Ink 600', hex: '#475569' },
+            { name: '品牌靛蓝 Brand', hex: '#4F46E5' },
+            { name: '品牌渐变紫 Violet', hex: '#7C3AED' },
+            { name: '品牌浅底辅助', hex: '#EEF2FF' },
+            { name: '面试深色舞台', hex: '#211C55' },
+            { name: '光球待机靛蓝', hex: '#6366F1' },
+            { name: '光球聆听青', hex: '#22D3EE' },
+            { name: '光球思考紫粉', hex: '#C084FC' },
+            { name: '成功语义色', hex: '#10B981' },
+            { name: '提醒 / 危险语义', hex: '#F59E0B' }
+          ],
+          tokens: [
+            '圆角与阴影：大卡片/舞台 16px（rounded-2xl），按钮/输入框 10–12px；默认极轻 1–3px 双层柔影，层级靠 #E7E9F0 细边框表达。',
+            '视觉焦点纪律：每页仅保留一个主色 CTA（首页「开始面试」、面试间「打断，我来说」），次要操作一律描边或深色克制处理。',
+            '光球状态插值：Canvas 2D 实时绘制待机慢呼吸、说话径向声纹扩散、聆听青色内敛涟漪、思考轨道光弧与粒子，状态切换平滑插值。',
+            '双轨字幕与渐进提示：舞台底部跟读字幕 + 右侧完整对话回看；三级提示（方向 → 结构 → 示例）按需展开。'
+          ],
+          pros: '商业成熟度与普适可信度高。浅色工作台承载雷达图、趋势折线与复习清单时阅读清爽；进入面试间后切换为深靛舞台（#211C55 → #0A0920），作为前期设计探索基线极具参考价值。',
+          cons: '标准靛紫 SaaS 视觉在同类效率工具中较常见，品牌独特记忆点与情感温度不如最终拍板的 C+D 温暖教练系列鲜明。'
+        },
+
+        'b-studio': {
+          key: 'b-studio',
+          isFinalized: false,
+          badge: '前期探索稿 · 风格 B',
+          badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30',
+          title: 'B · Studio 深色科技风',
+          subtitle: '近黑底 + 玻璃拟态 + 青/蓝/紫克制光晕与网格噪点肌理',
+          accent: '#22D3EE',
+          accentGlow: 'rgba(34, 211, 238, 0.16)',
+          hasSubpages: true,
+          pages: {
+            home: './b-studio/home.html',
+            room: './b-studio/room.html'
+          },
+          keywords: [
+            'Dark Studio 近黑底',
+            '玻璃拟态 + 1px 顶高光',
+            '网格与噪点背景纹理',
+            '近白主按钮 + 状态霓虹',
+            '参考 Raycast / Vercel / Arc'
+          ],
+          swatches: [
+            { name: '工作台近黑底', hex: '#0A0A0F' },
+            { name: '面试间纯黑舞台', hex: '#07070B' },
+            { name: '主文字 Primary', hex: '#EDEDF3' },
+            { name: '次级文字 Muted', hex: '#A1A1B0' },
+            { name: '弱化文字 Subtle', hex: '#6E6E7E' },
+            { name: '强调青 Cyan', hex: '#22D3EE' },
+            { name: '强调蓝 Blue', hex: '#3B82F6' },
+            { name: '强调紫 Violet', hex: '#8B5CF6' },
+            { name: '语义成功 Mint', hex: '#34D399' },
+            { name: '语义倾听 Teal', hex: '#2DD4BF' },
+            { name: '语义提示 Amber', hex: '#FBBF24' },
+            { name: '语义危险 Rose', hex: '#FB7185' }
+          ],
+          tokens: [
+            '色彩克制原则：主行动按钮采用 Vercel 式近白实心，青/蓝/紫霓虹仅赋予「AI 状态与当前焦点」，视觉语义高度纯粹。',
+            '材质与光影：面板 rgba(255,255,255,.02–.05) 配 0.07 细描边与顶部 1px 内高光，主行动卡辅以 1px 渐变描边。',
+            '全屏声场舞台：三层平滑噪声（音节 × 语句停顿 × 标点）驱动光球形变，与逐字打印字幕节奏同步呼吸，背景光晕随四态联动变色。',
+            '键盘友好体验：内置 Ctrl/⌘K 命令面板、空状态反馈与全元素青色 :focus-visible 无障碍焦点环。'
+          ],
+          pros: '首屏冷峻科技张力极强，暗色玻璃与霓虹声波轨迹呈现出强烈的极客工具质感，在作品集风格对比章节中能拉开极大的视觉跨度。',
+          cons: '纯冷黑赛博氛围对求职面试场景略显冰冷紧绷，与 C · Warm 切换时跨度过大；因此最终深色模式采用了与 C 同构的 D · Warm Night 温暖夜色方案。'
+        },
+
+        'c-warm': {
+          key: 'c-warm',
+          isFinalized: true,
+          badge: '★ 正式定稿 · 亮色主题',
+          badgeClass: 'bg-orange-500/25 text-orange-200 border-orange-400/40',
+          title: 'C · Warm 温暖教练风（定稿亮色）',
+          subtitle: '奶油白底 + 暖珊瑚主色 + 鼓励式微文案与表情化眨眼光球',
+          accent: '#FF7A59',
+          accentGlow: 'rgba(255, 122, 89, 0.18)',
+          hasSubpages: true,
+          pages: {
+            home: './c-warm/home.html',
+            room: './c-warm/room.html'
+          },
+          keywords: [
+            '★ 正式定稿日间主题',
+            '奶油暖底 + 暖棕柔影',
+            '珊瑚 / 薄荷 / 天蓝 / 奶黄',
+            '24–28px 大圆角胶囊语汇',
+            '会眨眼微笑的有机光球'
+          ],
+          swatches: [
+            { name: '奶油画布 Cream', hex: '#FFF8F1' },
+            { name: '纯白卡片 Surface', hex: '#FFFFFF' },
+            { name: '暖沙描边 Line', hex: '#F1E4D6' },
+            { name: '暖深棕字 Ink 1', hex: '#2B211D' },
+            { name: '次级暖棕 Ink 2', hex: '#5E4F47' },
+            { name: '辅助暖灰 Ink 3', hex: '#9A8A81' },
+            { name: '珊瑚主色 Coral', hex: '#FF7A59' },
+            { name: '珊瑚悬停 Hover', hex: '#F0603D' },
+            { name: '珊瑚浅底 Soft', hex: '#FFF2EC' },
+            { name: '薄荷绿 Mint（在听）', hex: '#2FBF8F' },
+            { name: '天空蓝 Sky（思考）', hex: '#4AA3E8' },
+            { name: '奶黄 Butter（提示）', hex: '#FFC94F' }
+          ],
+          tokens: [
+            '圆角与暖影：外层卡片 24px、Hero 与舞台 28px，按钮与标签全胶囊圆角（999px）；采用 rgba(120,64,30,.16) 暖棕双层柔影替代冷黑影。',
+            '色彩状态全链路一致：珊瑚 = 说话/主行动，薄荷 = 在听/正向完成，天蓝 = 思考/复习，奶黄 = 待机/提示/笔记，与深色主题 D 一一对应。',
+            '拟人化有机光球：3 层正弦谐波变形 blob + 表情化双眼（待机偶发眨眼、倾听带微笑弧线、思考右上凝视 + 3 颗环绕卫星）。',
+            '真实可用细节：本机 localStorage 自动保存面试笔记、简历要点一键插入输入框、完整自动对话演示流。'
+          ],
+          pros: '品牌人格化与作品集辨识度拉满！打破市面上千篇一律的冷酷 AI 考官形象，精准切中「缓解求职焦虑、陪伴式成长教练」定位，既有现代设计克制度又极具亲和记忆点。',
+          cons: '夜间弱光环境下大面积奶油亮底可能偏亮——已通过配对同家族深色主题「D · Warm Night 温暖夜色」完美补齐日夜全场景闭环。'
+        },
+
+        'd-warm-dark': {
+          key: 'd-warm-dark',
+          isFinalized: true,
+          badge: '★ 正式定稿 · 深色主题',
+          badgeClass: 'bg-amber-500/25 text-amber-200 border-amber-400/40',
+          title: 'D · Warm Night 温暖夜色（定稿深色）',
+          subtitle: '深夜书房暖可可底 + 柔和暖炉微光 + 与 C 完全同构的表情化光球',
+          accent: '#FF8364',
+          accentGlow: 'rgba(255, 131, 100, 0.18)',
+          hasSubpages: true,
+          pages: {
+            home: './d-warm-dark/home.html',
+            room: './d-warm-dark/room.html'
+          },
+          keywords: [
+            '★ 正式定稿夜间主题',
+            '深夜书房 / 暖炉旁教练感',
+            '拒绝冰冷赛博霓虹',
+            'C ↔ D 语义令牌 1:1 映射',
+            '1px 暖白内高光 + 可可柔影'
+          ],
+          swatches: [
+            { name: '暖夜画布 bg-canvas', hex: '#171311' },
+            { name: '次级暖底 bg-subtle', hex: '#1E1815' },
+            { name: '深层暖底 subtle-2', hex: '#261F1B' },
+            { name: '卡片表面 bg-surface', hex: '#211B18' },
+            { name: '抬升表面 elevated', hex: '#2A221E' },
+            { name: '默认暖描边 border', hex: '#382E29' },
+            { name: '强调描边 strong', hex: '#4A3D36' },
+            { name: '主文字 ink-1', hex: '#F7EFE8' },
+            { name: '次级文字 ink-2', hex: '#C8B7AC' },
+            { name: '弱化文字 ink-3', hex: '#8E7D73' },
+            { name: '暖珊瑚 Coral 主色', hex: '#FF8364' },
+            { name: '珊瑚悬停 / 标签字', hex: '#FFB49E' },
+            { name: '夜色薄荷 Mint（在听）', hex: '#38CFA0' },
+            { name: '夜色天蓝 Sky（思考）', hex: '#5EB2F2' },
+            { name: '夜色奶黄 Butter（提示）', hex: '#FFD166' },
+            { name: '禁用文字 disabled', hex: '#5E5048' }
+          ],
+          tokens: [
+            'C ↔ D 无缝双主题架构：画布 #FFF8F1 ↔ #171311、卡片 #FFFFFF ↔ #211B18、描边 #F1E4D6 ↔ #382E29，共享 24px/28px/999px 圆角体系，切换零割裂。',
+            '暖调暗色光影学：用深暖可可柔影 rgba(8,4,2,.68) + 顶部 1px 暖白高光 rgba(255,235,220,.04) 塑造立体层次，主按钮配暖珊瑚柔光。',
+            '夜色光球亮度自适应：针对暗底适度提升光球环境辉光（glowA 0.36–0.50）与四态辅色明度（#FF8364 / #38CFA0 / #5EB2F2 / #FFD166），灵动双眼与 72 根电平条更通透。',
+            '沉浸感加成：在沉浸面试间中，暖黑底让声波光球与逐字字幕自然成为视觉唯一重心，非常适合晚间高频刷题与模拟面试。'
+          ],
+          pros: '完美解决「温暖亲和风如何做深色模式」的设计难题！既保留了 C 方案的圆润呼吸感与陪伴温度，又赋予深夜练习沉静专注的书房氛围，在作品集中展示双主题 Design Tokens 工程化能力极佳。',
+          cons: '暖棕暗调对色阶对比度把控要求较高——已通过提高主文字明度（#F7EFE8）与胶囊标签浅色字（#FFB49E / #8AE6C7 / #9FD2FA）确保 WCAG 清晰可读。'
+        },
+
+        'avatar-lab': {
+          key: 'avatar-lab',
+          isFinalized: true,
+          badge: '★ 形象双引擎实验室',
+          badgeClass: 'bg-blue-500/20 text-blue-300 border-blue-400/30',
+          title: '虚拟面试官实验室（Avatar Lab）',
+          subtitle: '3D VRM 实时口型具象面试官 vs 2D 抽象声波光球同台对照实验',
+          accent: '#3F5EFB',
+          accentGlow: 'rgba(63, 94, 251, 0.18)',
+          hasSubpages: false,
+          pages: {
+            index: './avatar-lab/index.html'
+          },
+          keywords: [
+            '3D VRM vs 抽象光球并排对比',
+            'Web Audio 五元音实时口型',
+            'VRM 0.x / 1.0 兼容与垂臂姿态',
+            '随机眨眼 · 呼吸 · 镜头注视',
+            'Three.js 本地化零外网依赖'
+          ],
+          swatches: [
+            { name: '实验室浅灰底', hex: '#F4F5F8' },
+            { name: '控制面板白', hex: '#FFFFFF' },
+            { name: '面板描边 Line', hex: '#E6E8EE' },
+            { name: '主文字 Ink', hex: '#161A24' },
+            { name: '实验室品牌蓝', hex: '#3F5EFB' },
+            { name: '品牌浅底 Badge', hex: '#EEF1FF' },
+            { name: '舞台深空底', hex: '#0D1222' },
+            { name: '说话状态驱动蓝', hex: '#3F8CFF' },
+            { name: '倾听状态驱动绿', hex: '#12B886' },
+            { name: '思考状态驱动紫', hex: '#845EF7' }
+          ],
+          tokens: [
+            '三种同台对照视图：支持单独查看「3D 形象 VRM」、单独查看「抽象光球」或「并排对比（Split）」同步接受同一音频源驱动。',
+            '五元音能量映射：基于 AnalyserNode 拆分 5 个语音频段能量，实时驱动 VRM BlendShape / Expression（aa / ih / ou / ee / oh）平滑过渡，静音自动合拢。',
+            '自然生命感细节：消除默认 T-Pose 改为自然垂臂半身构图，内置偶发双眨眼、胸腔呼吸微动与 lookAt 镜头眼神跟随，支持加载本地自定义 .vrm。',
+            '生产落地衔接：验证结论已直接沉淀为前端双引擎 <InterviewerAvatar /> 组件（默认轻量表情光球 + 一键切换 3D VRM / 上传自定义模型）。'
+          ],
+          pros: '极具说服力的「设计 × 工程」双修亮点！不仅展示了 WebGL / Three.js / Web Audio 实时语音口型能力，更用可交互对照实验完整呈现技术选型闭环。',
+          cons: '3D VRM 模型单文件体积（8–15MB）高于纯 Canvas 2D 光球，因此生产端采用动态按需 import() 加载并提供光球无缝回退。'
+        }
+      };
+
+      const SCHEME_ORDER = ['a-clarity', 'b-studio', 'c-warm', 'd-warm-dark', 'avatar-lab'];
+
+      /* ==================== State ==================== */
+      const state = {
+        scheme: 'c-warm',    // Default to finalized primary Warm theme
+        page: 'home',        // 'home' | 'room' (remembered when hopping through avatar-lab)
+        viewport: 'desktop', // 'desktop' | 'tablet' | 'mobile'
+        drawerOpen: false
+      };
+
+      /* ==================== DOM References ==================== */
+      const previewFrame = document.getElementById('previewFrame');
+      const viewportShell = document.getElementById('viewportShell');
+      const deviceBezelBar = document.getElementById('deviceBezelBar');
+      const bezelViewportLabel = document.getElementById('bezelViewportLabel');
+      const bezelPathLabel = document.getElementById('bezelPathLabel');
+      const subpageGroup = document.getElementById('subpageGroup');
+      const pairToggleBtn = document.getElementById('pairToggleBtn');
+      const pairToggleLabel = document.getElementById('pairToggleLabel');
+      const labModeBadge = document.getElementById('labModeBadge');
+      const openExternalBtn = document.getElementById('openExternalBtn');
+      const refreshBtn = document.getElementById('refreshBtn');
+      const refreshIcon = document.getElementById('refreshIcon');
+      const loadBar = document.getElementById('loadBar');
+      const toggleNotesBtn = document.getElementById('toggleNotesBtn');
+      const closeNotesBtn = document.getElementById('closeNotesBtn');
+      const notesDrawer = document.getElementById('notesDrawer');
+      const drawerBackdrop = document.getElementById('drawerBackdrop');
+      const drawerBadge = document.getElementById('drawerBadge');
+      const drawerPath = document.getElementById('drawerPath');
+      const drawerTitle = document.getElementById('drawerTitle');
+      const drawerSubtitle = document.getElementById('drawerSubtitle');
+      const drawerKeywords = document.getElementById('drawerKeywords');
+      const drawerSwatches = document.getElementById('drawerSwatches');
+      const drawerTokens = document.getElementById('drawerTokens');
+      const drawerPros = document.getElementById('drawerPros');
+      const drawerCons = document.getElementById('drawerCons');
+      const jumpWarmLightBtn = document.getElementById('jumpWarmLightBtn');
+      const jumpWarmDarkBtn = document.getElementById('jumpWarmDarkBtn');
+      const toastEl = document.getElementById('toast');
+
+      const schemeBtns = Array.from(document.querySelectorAll('.scheme-btn'));
+      const subpageBtns = Array.from(document.querySelectorAll('.subpage-btn'));
+      const vpBtns = Array.from(document.querySelectorAll('.vp-btn'));
+
+      let loadTimer = null;
+      let toastTimer = null;
+
+      /* ==================== Helpers ==================== */
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          try {
+            window.lucide.createIcons();
+          } catch (_) {
+            /* ignore icon render errors if offline */
+          }
+        }
+      }
+
+      function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0', 'translate-y-2');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.classList.add('opacity-0', 'translate-y-2');
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+        }, 1900);
+      }
+
+      function startLoading() {
+        loadBar.classList.add('is-active');
+        if (loadTimer) clearTimeout(loadTimer);
+        loadTimer = setTimeout(stopLoading, 2400);
+      }
+
+      function stopLoading() {
+        loadBar.classList.remove('is-active');
+        if (loadTimer) {
+          clearTimeout(loadTimer);
+          loadTimer = null;
+        }
+      }
+
+      function getTargetUrl(schemeKey, pageKey) {
+        const meta = SCHEMES[schemeKey] || SCHEMES['c-warm'];
+        if (!meta.hasSubpages) {
+          return meta.pages.index;
+        }
+        return meta.pages[pageKey === 'room' ? 'room' : 'home'];
+      }
+
+      function buildHash(schemeKey, pageKey) {
+        const meta = SCHEMES[schemeKey] || SCHEMES['c-warm'];
+        if (!meta.hasSubpages) {
+          return '#' + meta.key;
+        }
+        const validPage = pageKey === 'room' ? 'room' : 'home';
+        return '#' + meta.key + ':' + validPage;
+      }
+
+      function parseHash(rawHash) {
+        const cleaned = String(rawHash || '').replace(/^#/, '').trim().toLowerCase();
+        if (!cleaned) return null;
+        const parts = cleaned.split(/[:/]/);
+        const schemePart = parts[0];
+        const pagePart = parts[1];
+        if (!SCHEMES[schemePart]) return null;
+        if (!SCHEMES[schemePart].hasSubpages) {
+          return { scheme: schemePart, page: state.page };
+        }
+        const resolvedPage = pagePart === 'room' ? 'room' : 'home';
+        return { scheme: schemePart, page: resolvedPage };
+      }
+
+      /* ==================== UI Rendering ==================== */
+      function renderToolbarAndStage() {
+        const meta = SCHEMES[state.scheme];
+        const currentUrl = getTargetUrl(state.scheme, state.page);
+
+        // Update CSS accent glow variables
+        document.documentElement.style.setProperty('--accent', meta.accent);
+        document.documentElement.style.setProperty('--accent-glow', meta.accentGlow);
+
+        // 1. Scheme tabs active state (preserve col-span-2 on mobile for the 5th item)
+        schemeBtns.forEach(function (btn) {
+          const key = btn.dataset.scheme;
+          const isActive = key === state.scheme;
+          const isFifth = key === 'avatar-lab';
+          const isFinalPair = key === 'c-warm' || key === 'd-warm-dark';
+          const spanCls = isFifth ? 'col-span-2 sm:col-span-1 ' : '';
+          btn.setAttribute('aria-current', isActive ? 'true' : 'false');
+
+          if (isActive) {
+            const activeRing = isFinalPair
+              ? 'bg-orange-500/[0.16] text-white shadow-sm ring-1 ring-orange-400/45'
+              : 'bg-white/[0.12] text-white shadow-sm ring-1 ring-white/[0.16]';
+            btn.className = 'scheme-btn ' + spanCls + 'group flex items-center justify-center sm:justify-start gap-1.5 px-2 py-1.5 min-[1400px]:py-1 rounded-lg text-[11.5px] font-semibold transition-all min-w-0 ' + activeRing;
+          } else {
+            const idleTone = isFinalPair
+              ? 'text-slate-200 hover:text-white bg-white/[0.025] hover:bg-orange-500/[0.08]'
+              : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.05]';
+            btn.className = 'scheme-btn ' + spanCls + 'group flex items-center justify-center sm:justify-start gap-1.5 px-2 py-1.5 min-[1400px]:py-1 rounded-lg text-[11.5px] font-medium transition-all min-w-0 ' + idleTone;
+          }
+        });
+
+        // 2. Sub-page switcher + C<->D quick toggle vs Avatar Lab contextual pill
+        if (meta.hasSubpages) {
+          subpageGroup.classList.remove('hidden');
+          subpageGroup.classList.add('flex');
+          labModeBadge.classList.add('hidden');
+          labModeBadge.classList.remove('flex');
+
+          subpageBtns.forEach(function (btn) {
+            const isActive = btn.dataset.page === state.page;
+            btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            if (isActive) {
+              btn.className = 'subpage-btn flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-semibold transition-all whitespace-nowrap bg-orange-500/20 text-orange-200 ring-1 ring-orange-400/30';
+            } else {
+              btn.className = 'subpage-btn flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-medium transition-all whitespace-nowrap text-slate-400 hover:text-slate-200 hover:bg-white/[0.05]';
+            }
+          });
+
+          if (state.scheme === 'c-warm' || state.scheme === 'd-warm-dark') {
+            pairToggleBtn.classList.remove('lg:hidden');
+            pairToggleLabel.textContent = state.scheme === 'c-warm' ? '🌙 切夜色 D' : '☀ 切亮色 C';
+          } else {
+            pairToggleBtn.classList.add('lg:hidden');
+          }
+        } else {
+          subpageGroup.classList.add('hidden');
+          subpageGroup.classList.remove('flex');
+          pairToggleBtn.classList.add('lg:hidden');
+          labModeBadge.classList.remove('hidden');
+          labModeBadge.classList.add('flex');
+        }
+
+        // 3. Viewport buttons & framed bezel bar
+        vpBtns.forEach(function (btn) {
+          const isActive = btn.dataset.vp === state.viewport;
+          btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+          if (isActive) {
+            btn.className = 'vp-btn flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-md text-[11.5px] font-semibold transition-all whitespace-nowrap bg-white/[0.13] text-white shadow-sm';
+          } else {
+            btn.className = 'vp-btn flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-md text-[11.5px] font-medium transition-all whitespace-nowrap text-slate-400 hover:text-slate-200 hover:bg-white/[0.05]';
+          }
+        });
+
+        viewportShell.setAttribute('data-vp', state.viewport);
+        if (state.viewport === 'desktop') {
+          deviceBezelBar.classList.add('hidden');
+          deviceBezelBar.classList.remove('flex');
+        } else {
+          deviceBezelBar.classList.remove('hidden');
+          deviceBezelBar.classList.add('flex');
+          bezelViewportLabel.textContent = state.viewport === 'tablet'
+            ? '平板视口预览 · 768px'
+            : '手机视口预览 · 390px';
+          bezelPathLabel.textContent = currentUrl;
+        }
+
+        // 4. External link & document title
+        openExternalBtn.href = currentUrl;
+        const subTitle = meta.hasSubpages ? (state.page === 'room' ? '沉浸面试间' : '首页工作台') : '形象对比实验';
+        document.title = meta.title + '（' + subTitle + '）· 澄镜 v2 样稿评审台';
+
+        // 5. Update Design Notes Drawer
+        renderDrawer(meta, currentUrl);
+      }
+
+      function isLightHex(hex) {
+        const clean = hex.replace('#', '');
+        if (clean.length !== 6) return false;
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        return (r * 0.299 + g * 0.587 + b * 0.114) > 186;
+      }
+
+      function renderDrawer(meta, currentUrl) {
+        drawerBadge.textContent = meta.badge;
+        drawerBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ' + meta.badgeClass;
+        drawerPath.textContent = currentUrl;
+        drawerTitle.textContent = meta.title;
+        drawerSubtitle.textContent = meta.subtitle;
+
+        // Highlight active button inside the C+D banner
+        if (state.scheme === 'c-warm') {
+          jumpWarmLightBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold bg-orange-500/30 border border-orange-300/50 text-white transition-colors truncate';
+          jumpWarmDarkBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium bg-white/[0.06] hover:bg-white/[0.14] border border-white/[0.12] text-amber-200 transition-colors truncate';
+        } else if (state.scheme === 'd-warm-dark') {
+          jumpWarmLightBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium bg-white/[0.06] hover:bg-white/[0.14] border border-white/[0.12] text-orange-200 transition-colors truncate';
+          jumpWarmDarkBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold bg-amber-500/30 border border-amber-300/50 text-white transition-colors truncate';
+        } else {
+          jumpWarmLightBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] text-orange-200 transition-colors truncate';
+          jumpWarmDarkBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] text-amber-200 transition-colors truncate';
+        }
+
+        // Keywords
+        drawerKeywords.innerHTML = '';
+        meta.keywords.forEach(function (kw) {
+          const span = document.createElement('span');
+          const isStar = kw.indexOf('★') === 0;
+          span.className = isStar
+            ? 'px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-orange-500/20 border border-orange-400/35 text-orange-200'
+            : 'px-2.5 py-1 rounded-full text-[11.5px] font-medium bg-white/[0.05] border border-white/[0.08] text-slate-200';
+          span.textContent = kw;
+          drawerKeywords.appendChild(span);
+        });
+
+        // Color Swatches
+        drawerSwatches.innerHTML = '';
+        meta.swatches.forEach(function (sw) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'group flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.07] hover:border-white/[0.16] transition-all text-left min-w-0';
+          btn.title = '点击复制 ' + sw.hex;
+
+          const chip = document.createElement('span');
+          chip.className = 'w-7 h-7 rounded-lg shrink-0 shadow-inner ' + (isLightHex(sw.hex) ? 'ring-1 ring-white/25' : 'ring-1 ring-white/15');
+          chip.style.backgroundColor = sw.hex;
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0 flex-1';
+
+          const nameEl = document.createElement('div');
+          nameEl.className = 'text-[11.5px] font-medium text-slate-200 truncate';
+          nameEl.textContent = sw.name;
+
+          const hexEl = document.createElement('div');
+          hexEl.className = 'text-[11px] font-mono text-slate-400 group-hover:text-orange-300 transition-colors tnum';
+          hexEl.textContent = sw.hex;
+
+          info.appendChild(nameEl);
+          info.appendChild(hexEl);
+          btn.appendChild(chip);
+          btn.appendChild(info);
+
+          btn.addEventListener('click', function () {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(sw.hex).then(function () {
+                showToast('已复制色值 ' + sw.hex + '（' + sw.name + '）');
+              }).catch(function () {
+                showToast(sw.name + '：' + sw.hex);
+              });
+            } else {
+              showToast(sw.name + '：' + sw.hex);
+            }
+          });
+
+          drawerSwatches.appendChild(btn);
+        });
+
+        // Tokens & Key Decisions
+        drawerTokens.innerHTML = '';
+        meta.tokens.forEach(function (line) {
+          const li = document.createElement('li');
+          li.className = 'flex items-start gap-2 text-[12px]';
+          const dot = document.createElement('span');
+          dot.className = 'w-1.5 h-1.5 rounded-full mt-1.5 shrink-0';
+          dot.style.backgroundColor = meta.accent;
+          const text = document.createElement('span');
+          text.textContent = line;
+          li.appendChild(dot);
+          li.appendChild(text);
+          drawerTokens.appendChild(li);
+        });
+
+        // Pros & Cons
+        drawerPros.textContent = meta.pros;
+        drawerCons.textContent = meta.cons;
+      }
+
+      /* ==================== Navigation & Hash Sync ==================== */
+      function applySelection(schemeKey, pageKey, options) {
+        const opts = options || {};
+        if (SCHEMES[schemeKey]) {
+          state.scheme = schemeKey;
+        }
+        if (pageKey === 'home' || pageKey === 'room') {
+          state.page = pageKey;
+        }
+
+        const targetUrl = getTargetUrl(state.scheme, state.page);
+        const desiredHash = buildHash(state.scheme, state.page);
+
+        if (opts.updateHash !== false) {
+          if (opts.replaceHash) {
+            history.replaceState(null, '', desiredHash);
+          } else if (window.location.hash !== desiredHash) {
+            window.location.hash = desiredHash;
+          }
+        }
+
+        renderToolbarAndStage();
+
+        if (opts.loadIframe !== false) {
+          const currentAttr = previewFrame.getAttribute('src');
+          if (currentAttr !== targetUrl || opts.forceReload) {
+            startLoading();
+            previewFrame.setAttribute('src', targetUrl);
+          }
+        }
+      }
+
+      function toggleWarmPair() {
+        const target = state.scheme === 'c-warm' ? 'd-warm-dark' : 'c-warm';
+        applySelection(target, state.page);
+        showToast('已切换至 ' + SCHEMES[target].title);
+      }
+
+      function setViewport(vp) {
+        if (vp !== 'desktop' && vp !== 'tablet' && vp !== 'mobile') return;
+        state.viewport = vp;
+        renderToolbarAndStage();
+      }
+
+      function setDrawerOpen(open) {
+        state.drawerOpen = Boolean(open);
+        toggleNotesBtn.setAttribute('aria-expanded', state.drawerOpen ? 'true' : 'false');
+        if (state.drawerOpen) {
+          notesDrawer.classList.add('is-open');
+          toggleNotesBtn.classList.add('bg-orange-500/20', 'border-orange-400/40', 'text-white');
+          toggleNotesBtn.classList.remove('bg-white/[0.04]', 'border-white/[0.1]');
+          drawerBackdrop.classList.remove('hidden');
+        } else {
+          notesDrawer.classList.remove('is-open');
+          toggleNotesBtn.classList.remove('bg-orange-500/20', 'border-orange-400/40', 'text-white');
+          toggleNotesBtn.classList.add('bg-white/[0.04]', 'border-white/[0.1]');
+          drawerBackdrop.classList.add('hidden');
+        }
+      }
+
+      /* ==================== Event Bindings ==================== */
+      schemeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          applySelection(btn.dataset.scheme, state.page);
+        });
+      });
+
+      subpageBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (!SCHEMES[state.scheme].hasSubpages) return;
+          applySelection(state.scheme, btn.dataset.page);
+        });
+      });
+
+      pairToggleBtn.addEventListener('click', toggleWarmPair);
+
+      jumpWarmLightBtn.addEventListener('click', function () {
+        applySelection('c-warm', state.page);
+      });
+
+      jumpWarmDarkBtn.addEventListener('click', function () {
+        applySelection('d-warm-dark', state.page);
+      });
+
+      vpBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setViewport(btn.dataset.vp);
+        });
+      });
+
+      toggleNotesBtn.addEventListener('click', function () {
+        setDrawerOpen(!state.drawerOpen);
+      });
+
+      closeNotesBtn.addEventListener('click', function () {
+        setDrawerOpen(false);
+      });
+
+      drawerBackdrop.addEventListener('click', function () {
+        setDrawerOpen(false);
+      });
+
+      refreshBtn.addEventListener('click', function () {
+        refreshIcon.classList.remove('spin-once');
+        void refreshIcon.offsetWidth;
+        refreshIcon.classList.add('spin-once');
+        startLoading();
+        try {
+          if (previewFrame.contentWindow && previewFrame.contentWindow.location) {
+            previewFrame.contentWindow.location.reload();
+          } else {
+            previewFrame.setAttribute('src', getTargetUrl(state.scheme, state.page));
+          }
+        } catch (_) {
+          previewFrame.setAttribute('src', getTargetUrl(state.scheme, state.page));
+        }
+        showToast('已刷新当前视图');
+      });
+
+      // Sync toolbar & hash automatically when user clicks internal links inside the iframe (e.g. home <-> room)
+      previewFrame.addEventListener('load', function () {
+        stopLoading();
+        try {
+          const frameLoc = previewFrame.contentWindow && previewFrame.contentWindow.location;
+          if (!frameLoc || !frameLoc.pathname) return;
+          const path = frameLoc.pathname.replace(/\\/g, '/');
+
+          // Prevent recursive iframe-in-iframe if user clicks "../index.html" inside an embedded mockup
+          const normFrame = path.replace(/\/index\.html$/i, '/') || '/';
+          const normSelf = window.location.pathname.replace(/\\/g, '/').replace(/\/index\.html$/i, '/') || '/';
+          if (normFrame === normSelf) {
+            const fallbackUrl = getTargetUrl(state.scheme, state.page);
+            previewFrame.setAttribute('src', fallbackUrl);
+            showToast('当前已在「澄镜 v2」评审总览台中');
+            return;
+          }
+
+          const matchMockup = path.match(/\/(a-clarity|b-studio|c-warm|d-warm-dark)\/(home|room)\.html$/i);
+          if (matchMockup) {
+            const detectedScheme = matchMockup[1].toLowerCase();
+            const detectedPage = matchMockup[2].toLowerCase();
+            if (detectedScheme !== state.scheme || detectedPage !== state.page) {
+              applySelection(detectedScheme, detectedPage, {
+                loadIframe: false,
+                replaceHash: true
+              });
+            }
+            return;
+          }
+
+          if (/\/avatar-lab\/(index\.html)?$/i.test(path) && state.scheme !== 'avatar-lab') {
+            applySelection('avatar-lab', state.page, {
+              loadIframe: false,
+              replaceHash: true
+            });
+          }
+        } catch (_) {
+          /* Ignore cross-origin frame access if opened via strict file:// protocol */
+        }
+      });
+
+      window.addEventListener('hashchange', function () {
+        const parsed = parseHash(window.location.hash);
+        if (!parsed) return;
+        if (parsed.scheme !== state.scheme || parsed.page !== state.page) {
+          applySelection(parsed.scheme, parsed.page, { updateHash: false });
+        }
+      });
+
+      // Keyboard Shortcuts: 1-5 schemes, H/R subpage, N day/night pair, D/T/M viewport, I/Esc drawer
+      window.addEventListener('keydown', function (e) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) {
+          return;
+        }
+
+        const key = e.key.toLowerCase();
+        if (key === '1' || key === '2' || key === '3' || key === '4' || key === '5') {
+          e.preventDefault();
+          const idx = parseInt(key, 10) - 1;
+          const targetScheme = SCHEME_ORDER[idx];
+          if (targetScheme) {
+            applySelection(targetScheme, state.page);
+            showToast('切换至 ' + SCHEMES[targetScheme].title);
+          }
+        } else if (key === 'n') {
+          e.preventDefault();
+          toggleWarmPair();
+        } else if (key === 'h') {
+          if (SCHEMES[state.scheme].hasSubpages) {
+            e.preventDefault();
+            applySelection(state.scheme, 'home');
+            showToast('已切至 首页工作台');
+          }
+        } else if (key === 'r') {
+          if (SCHEMES[state.scheme].hasSubpages) {
+            e.preventDefault();
+            applySelection(state.scheme, 'room');
+            showToast('已切至 沉浸面试间');
+          }
+        } else if (key === 'd') {
+          e.preventDefault();
+          setViewport('desktop');
+          showToast('视口：桌面 100%');
+        } else if (key === 't') {
+          e.preventDefault();
+          setViewport('tablet');
+          showToast('视口：平板 768px');
+        } else if (key === 'm') {
+          e.preventDefault();
+          setViewport('mobile');
+          showToast('视口：手机 390px');
+        } else if (key === 'i') {
+          e.preventDefault();
+          setDrawerOpen(!state.drawerOpen);
+        } else if (key === 'escape' && state.drawerOpen) {
+          e.preventDefault();
+          setDrawerOpen(false);
+        }
+      });
+
+      /* ==================== Initial Boot ==================== */
+      refreshIcons();
+      window.addEventListener('DOMContentLoaded', refreshIcons);
+      window.addEventListener('load', refreshIcons);
+
+      const initial = parseHash(window.location.hash);
+      if (initial) {
+        applySelection(initial.scheme, initial.page, {
+          replaceHash: true,
+          forceReload: true
+        });
+      } else {
+        applySelection('c-warm', 'home', {
+          replaceHash: true,
+          forceReload: true
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

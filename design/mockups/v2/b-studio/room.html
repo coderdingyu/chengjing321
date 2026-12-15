@@ -1,0 +1,1200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>澄镜 · 面试间 · 二面 方案取舍</title>
+<meta name="theme-color" content="#0A0A0F">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  if (window.tailwind) tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          base: '#0A0A0F',
+          ink: { DEFAULT: '#EDEDF3', 2: '#A1A1B0', 3: '#6E6E7E', 4: '#46464F' },
+          neon: { cyan: '#22D3EE', violet: '#8B5CF6', blue: '#3B82F6', teal: '#2DD4BF', rose: '#FB7185' }
+        },
+        fontFamily: {
+          sans: ['Inter', '"PingFang SC"', '"HarmonyOS Sans SC"', '"Microsoft YaHei"', 'system-ui', 'sans-serif']
+        }
+      }
+    }
+  };
+</script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  :root { color-scheme: dark; }
+  html { overflow-x: hidden; }
+  body { overflow-x: clip; }
+  body {
+    background: #07070B; color: #EDEDF3;
+    font-family: "Inter", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01", "ss03";
+  }
+  ::selection { background: rgba(34, 211, 238, .28); }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .lucide { width: 16px; height: 16px; stroke-width: 1.75; flex-shrink: 0; }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid rgba(34, 211, 238, .7); outline-offset: 2px; border-radius: 10px; }
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.1) transparent; }
+  .scroll-thin::-webkit-scrollbar { width: 8px; }
+  .scroll-thin::-webkit-scrollbar-thumb { background: rgba(255,255,255,.08); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+
+  /* ---------- Background ---------- */
+  .bg-stage { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .stage-tint {
+    position: absolute; inset: 0; background-color: rgba(59,130,246,.10); transition: background-color .9s ease;
+    -webkit-mask-image: radial-gradient(ellipse 46% 50% at 50% 42%, #000, transparent 72%);
+            mask-image: radial-gradient(ellipse 46% 50% at 50% 42%, #000, transparent 72%);
+  }
+  body[data-state="speaking"]  .stage-tint { background-color: rgba(34,211,238,.17); }
+  body[data-state="listening"] .stage-tint { background-color: rgba(45,212,191,.13); }
+  body[data-state="thinking"]  .stage-tint { background-color: rgba(139,92,246,.18); }
+  body.is-paused .stage-tint { background-color: rgba(255,255,255,.03); }
+  .bg-floor {
+    position: absolute; left: -20%; right: -20%; bottom: 0; height: 46%;
+    background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size: 64px 64px; transform: perspective(520px) rotateX(62deg); transform-origin: 50% 100%;
+    -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,.9), transparent 85%); mask-image: linear-gradient(to top, rgba(0,0,0,.9), transparent 85%);
+  }
+  .bg-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse 85% 75% at 50% 45%, transparent 55%, rgba(0,0,0,.65)); }
+  .bg-noise {
+    position: absolute; inset: 0; opacity: .05; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .7 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  /* ---------- Surfaces ---------- */
+  .glass {
+    background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.022));
+    border: 1px solid rgba(255,255,255,.08);
+    -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 24px 60px -24px rgba(0,0,0,.85);
+  }
+  .panel { background: rgba(12,12,18,.55); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  .icon-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; color: #A1A1B0; transition: background-color .18s, color .18s; flex-shrink: 0; }
+  .icon-btn:hover { background: rgba(255,255,255,.07); color: #EDEDF3; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: 9px; font-size: 13px; font-weight: 500; white-space: nowrap; transition: background-color .18s, border-color .18s, color .18s, transform .18s, box-shadow .18s; }
+  .btn:active { transform: scale(.97); }
+  .btn-ghost { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); color: #D4D4DC; }
+  .btn-ghost:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.15); color: #fff; }
+  .btn-danger { color: #FDA4AF; background: rgba(251,113,133,.08); border: 1px solid rgba(251,113,133,.22); }
+  .btn-danger:hover { background: rgba(251,113,133,.16); color: #FFE4E6; border-color: rgba(251,113,133,.4); }
+  .btn-primary { background: #EDEDF3; color: #0A0A0F; box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 8px 24px -10px rgba(34,211,238,.6); }
+  .btn-primary:hover { background: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,.25), 0 10px 30px -8px rgba(34,211,238,.7); }
+  .btn-primary:disabled { opacity: .35; box-shadow: none; cursor: not-allowed; transform: none; }
+  .kbd { font: 500 10.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 3px 5px; border-radius: 5px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: #8B8B9A; }
+  .tag { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 11.5px; font-weight: 500; border: 1px solid; white-space: nowrap; }
+  .tag-cyan   { color: #67E8F9; background: rgba(34,211,238,.08); border-color: rgba(34,211,238,.2); }
+  .tag-violet { color: #C4B5FD; background: rgba(139,92,246,.1);  border-color: rgba(139,92,246,.24); }
+  .tag-mute   { color: #A1A1B0; background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.08); }
+  .tag-rose   { color: #FDA4AF; background: rgba(251,113,133,.08); border-color: rgba(251,113,133,.2); }
+
+  /* ---------- Header steps ---------- */
+  .step { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px 0 6px; border-radius: 999px; font-size: 12.5px; color: #8B8B9A; white-space: nowrap; }
+  .step .n { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 10.5px; border: 1px solid rgba(255,255,255,.14); }
+  .step.done { color: #A1A1B0; }
+  .step.done .n { background: rgba(52,211,153,.14); border-color: rgba(52,211,153,.35); color: #6EE7B7; }
+  .step.current { color: #fff; background: rgba(34,211,238,.08); box-shadow: inset 0 0 0 1px rgba(34,211,238,.25); }
+  .step.current .n { border-color: transparent; background: linear-gradient(135deg, #22D3EE, #8B5CF6); color: #0A0A0F; font-weight: 700; }
+  .step-sep { width: 18px; height: 1px; background: rgba(255,255,255,.12); }
+  .live-dot { position: relative; width: 6px; height: 6px; border-radius: 50%; background: #34D399; box-shadow: 0 0 10px rgba(52,211,153,.9); flex-shrink: 0; }
+  .live-dot::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid rgba(52,211,153,.6); animation: ping 1.8s cubic-bezier(0,0,.2,1) infinite; }
+  @keyframes ping { 0% { transform: scale(.6); opacity: 1; } 80%, 100% { transform: scale(1.8); opacity: 0; } }
+
+  /* ---------- State pill ---------- */
+  .state-pill { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 11.5px; font-weight: 500; border: 1px solid; transition: color .3s, background-color .3s, border-color .3s; white-space: nowrap; }
+  .state-pill .d { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+  .state-pill[data-s="idle"]      { color: #9AA8C7; border-color: rgba(154,168,199,.22); background: rgba(154,168,199,.07); }
+  .state-pill[data-s="speaking"]  { color: #67E8F9; border-color: rgba(34,211,238,.3);  background: rgba(34,211,238,.09); }
+  .state-pill[data-s="listening"] { color: #5EEAD4; border-color: rgba(45,212,191,.3);  background: rgba(45,212,191,.09); }
+  .state-pill[data-s="thinking"]  { color: #C4B5FD; border-color: rgba(139,92,246,.35); background: rgba(139,92,246,.1); }
+  .state-pill:not([data-s="idle"]) .d { animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+
+  /* ---------- Segmented ---------- */
+  .seg { display: inline-flex; padding: 3px; border-radius: 11px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); }
+  .seg button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 8px; font-size: 12.5px; color: #8B8B9A; transition: background-color .18s, color .18s; white-space: nowrap; }
+  .seg button:hover { color: #EDEDF3; }
+  .seg button[aria-pressed="true"] { background: rgba(255,255,255,.09); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 2px 8px -2px rgba(0,0,0,.6); }
+  .seg button .sw { width: 6px; height: 6px; border-radius: 50%; }
+  .seg .kbd { padding: 2px 4px; font-size: 9.5px; }
+
+  /* ---------- Caption ---------- */
+  .caret::after { content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 3px; vertical-align: -.15em; border-radius: 1px; background: currentColor; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  #capText.interim { color: #9CA3AF; }
+  #capText.muted { color: #6E6E7E; }
+  .shimmer-text { background: linear-gradient(90deg, #6E6E7E 0%, #6E6E7E 30%, #E9D5FF 50%, #6E6E7E 70%, #6E6E7E 100%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmerText 1.8s linear infinite; }
+  @keyframes shimmerText { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+  .fade-up { animation: fadeUp .3s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .fade-in { animation: fadeIn .25s ease both; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* ---------- Transcript ---------- */
+  .msg .bubble { display: inline-block; max-width: 100%; padding: 10px 13px; border-radius: 14px; font-size: 13.5px; line-height: 1.72; word-break: break-word; text-align: left; }
+  .msg.ai .bubble { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); border-top-left-radius: 4px; color: #E4E4EC; }
+  .msg.me { text-align: right; }
+  .msg.me .bubble { background: linear-gradient(180deg, rgba(34,211,238,.11), rgba(59,130,246,.07)); border: 1px solid rgba(34,211,238,.18); border-top-right-radius: 4px; color: #E6FBFF; }
+  .msg.current .bubble { border-color: rgba(34,211,238,.3); box-shadow: 0 0 0 3px rgba(34,211,238,.06); }
+  .ai-avatar { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0, #A5F3FC 18%, #22D3EE 40%, #6366F1 75%, #8B5CF6 100%); box-shadow: 0 0 8px rgba(34,211,238,.6); flex-shrink: 0; }
+  .me-avatar { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 9px; font-weight: 600; color: #fff; background: linear-gradient(135deg, rgba(34,211,238,.8), rgba(139,92,246,.8)); flex-shrink: 0; }
+
+  /* ---------- Hints ---------- */
+  .hint { display: none; }
+  .hint.show { display: block; animation: fadeUp .28s cubic-bezier(.2,.7,.2,1) both; }
+  .hint-seg { height: 3px; border-radius: 2px; background: rgba(255,255,255,.08); transition: background .25s; }
+  .hint-seg.on { background: linear-gradient(90deg, #FBBF24, #F59E0B); }
+
+  /* ---------- Dock ---------- */
+  .dock-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 44px; min-width: 44px; padding: 0 12px; border-radius: 12px; font-size: 13px; font-weight: 500; color: #C8C8D2; white-space: nowrap; transition: background-color .18s, color .18s, box-shadow .18s, transform .18s; }
+  .dock-btn:hover { background: rgba(255,255,255,.07); color: #fff; }
+  .dock-btn:active { transform: scale(.96); }
+  .dock-btn[aria-pressed="true"] { background: rgba(255,255,255,.1); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .dock-btn.mic { background: rgba(45,212,191,.08); box-shadow: inset 0 0 0 1px rgba(45,212,191,.22); color: #99F6E4; }
+  .dock-btn.mic:hover { background: rgba(45,212,191,.14); }
+  .dock-btn.mic.is-muted { background: rgba(251,113,133,.1); box-shadow: inset 0 0 0 1px rgba(251,113,133,.25); color: #FDA4AF; }
+  .dock-btn.end { color: #FDA4AF; background: rgba(251,113,133,.08); box-shadow: inset 0 0 0 1px rgba(251,113,133,.2); }
+  .dock-btn.end:hover { background: rgba(251,113,133,.17); color: #FFE4E6; }
+  .dock-sep { width: 1px; height: 24px; background: rgba(255,255,255,.08); margin: 0 3px; flex-shrink: 0; }
+  .meter { display: inline-flex; align-items: center; gap: 2px; height: 18px; }
+  .meter i { display: block; width: 3px; height: 18px; border-radius: 2px; background: linear-gradient(#99F6E4, #22D3EE); transform: scaleY(.15); transform-origin: center; }
+  .mic.is-muted .meter i { background: rgba(255,255,255,.18); }
+  .dock-btn .tip { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translate(-50%, 4px); padding: 5px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 400; color: #D4D4DC; background: rgba(20,20,28,.95); border: 1px solid rgba(255,255,255,.1); opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; white-space: nowrap; }
+  @media (hover: hover) { .dock-btn:hover .tip { opacity: 1; transform: translate(-50%, 0); } }
+  @media (hover: none), (max-width: 767px) { .dock-btn .tip { display: none; } }
+  @media (max-width: 639px) {
+    .dock-btn { height: 42px; min-width: 40px; padding: 0 9px; gap: 6px; }
+    .dock-sep { margin: 0 1px; }
+  }
+  .fade-top { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18px); mask-image: linear-gradient(to bottom, transparent, #000 18px); }
+
+  /* ---------- Sidebar ---------- */
+  .side { position: fixed; top: 0; bottom: 0; right: 0; z-index: 50; width: min(88vw, 340px); transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.7,.2,1); background: rgba(14,14,20,.96); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border-left: 1px solid rgba(255,255,255,.07); }
+  .side.is-open { transform: none; }
+  .side-rail { display: none; }
+  @media (min-width: 1024px) {
+    .side { position: relative; z-index: 1; transform: none; width: 320px; flex-shrink: 0; transition: width .28s cubic-bezier(.2,.7,.2,1); background: rgba(12,12,18,.5); }
+    .side.is-collapsed { width: 56px; }
+    .side.is-collapsed .side-full { display: none; }
+    .side.is-collapsed .side-rail { display: flex; }
+  }
+  .tab { position: relative; height: 40px; padding: 0 2px; font-size: 13px; color: #8B8B9A; transition: color .18s; white-space: nowrap; }
+  .tab:hover { color: #EDEDF3; }
+  .tab[aria-selected="true"] { color: #fff; }
+  .tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #22D3EE, #8B5CF6); box-shadow: 0 0 10px rgba(34,211,238,.6); }
+  .point { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px dashed rgba(255,255,255,.06); }
+  .point:last-child { border-bottom: 0; }
+
+  /* ---------- Camera ---------- */
+  .pip { position: absolute; left: 16px; bottom: 12px; z-index: 6; width: 188px; border-radius: 14px; overflow: hidden; }
+  @media (max-width: 639px) { .pip { width: 132px; left: 10px; bottom: 8px; } }
+
+  /* ---------- Overlay ---------- */
+  .toast { position: fixed; left: 50%; bottom: 28px; z-index: 70; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: calc(100vw - 24px); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body data-state="idle">
+
+<div class="bg-stage" aria-hidden="true">
+  <div class="stage-tint"></div>
+  <div class="bg-floor"></div>
+  <div class="bg-vignette"></div>
+  <div class="bg-noise"></div>
+</div>
+
+<div id="sideScrim" class="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm hidden lg:hidden" aria-hidden="true"></div>
+
+<div class="relative z-10 flex flex-col min-h-[100dvh] lg:h-[100dvh]">
+
+  <!-- ================= Header ================= -->
+  <header class="h-14 shrink-0 flex items-center gap-2 sm:gap-3 px-3 sm:px-5 border-b border-white/[.06] bg-[#08080C]/60 backdrop-blur-xl">
+    <a href="./home.html" class="icon-btn" aria-label="返回工作台" title="返回工作台">
+      <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg-logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset=".55" stop-color="#3B82F6"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><circle cx="16" cy="16" r="14" fill="none" stroke="url(#lg-logo)" stroke-width="2.2"/><circle cx="16" cy="16" r="7.5" fill="url(#lg-logo)"/><circle cx="13.2" cy="13" r="2.2" fill="#fff" opacity=".85"/></svg>
+    </a>
+    <div class="min-w-0 leading-tight">
+      <div class="text-[13.5px] font-medium truncate">后端工程师 · 中级</div>
+      <div class="text-[11px] text-ink-3 truncate hidden sm:block">沉浸面试 · 第 2 / 3 轮</div>
+    </div>
+
+    <ol class="hidden md:flex items-center gap-1.5 mx-auto" aria-label="轮次进度">
+      <li class="step done"><span class="n"><i data-lucide="check" style="width:11px;height:11px;stroke-width:2.6"></i></span>一面<span class="text-ink-4 hidden xl:inline">技术基础</span></li>
+      <li class="step-sep" aria-hidden="true"></li>
+      <li class="step current" aria-current="step"><span class="n">2</span>二面<span class="text-cyan-200/80">进行中</span></li>
+      <li class="step-sep" aria-hidden="true"></li>
+      <li class="step"><span class="n">3</span>三面<span class="text-ink-4 hidden xl:inline">动机成长</span></li>
+    </ol>
+
+    <div class="ml-auto md:ml-0 flex items-center gap-1.5 sm:gap-2">
+      <a href="../index.html" class="hidden lg:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white/[.025] hover:bg-white/[.06] border border-white/[.06] text-[12px] text-ink-3 hover:text-ink transition-colors" title="返回澄镜 v2 样稿总览">
+        <i data-lucide="layout-grid" style="width:13px;height:13px"></i><span class="hidden 2xl:inline">总览</span>
+      </a>
+      <div class="flex flex-col items-end justify-center gap-1 px-1 sm:px-2" title="本轮计时">
+        <div class="flex items-baseline gap-1 text-[13px] tnum leading-none whitespace-nowrap">
+          <i data-lucide="timer" class="text-ink-3 self-center hidden lg:block" style="width:14px;height:14px"></i>
+          <span id="elapsed" class="font-medium text-ink">12:48</span><span class="text-ink-4 hidden sm:inline">/ 30:00</span>
+        </div>
+        <div class="w-[44px] lg:w-[104px] h-[3px] rounded-full bg-white/[.07] overflow-hidden"><div id="timeBar" class="h-full rounded-full bg-gradient-to-r from-cyan-400 to-violet-400" style="width:42.7%"></div></div>
+      </div>
+      <div class="hidden lg:flex items-center gap-2 h-8 px-2.5 rounded-lg bg-white/[.03] border border-white/[.06] text-[12px] text-ink-2" title="实时语音连接">
+        <span class="flex items-end gap-[2px] h-3" aria-hidden="true"><i class="block w-[3px] h-[5px] rounded-sm bg-emerald-300"></i><i class="block w-[3px] h-[8px] rounded-sm bg-emerald-300"></i><i class="block w-[3px] h-[11px] rounded-sm bg-emerald-300"></i><i class="block w-[3px] h-[12px] rounded-sm bg-white/20"></i></span>
+        阶跃 Step · <span id="latency" class="tnum text-ink">46ms</span>
+      </div>
+      <span class="lg:hidden live-dot mx-1" title="已连接"></span>
+      <button id="pauseBtn" class="btn btn-ghost !px-2.5 sm:!px-3" aria-pressed="false">
+        <i data-lucide="pause" class="ic-pause"></i><i data-lucide="play" class="ic-play hidden"></i><span class="hidden sm:inline lbl">暂停</span>
+      </button>
+      <button class="btn btn-danger !px-2.5 sm:!px-3" data-end><i data-lucide="log-out" class="hidden sm:block"></i>结束</button>
+      <button id="sideOpen" class="icon-btn lg:hidden" aria-label="打开考察要点侧栏"><i data-lucide="panel-right-open"></i></button>
+    </div>
+  </header>
+
+  <!-- mobile step row -->
+  <div class="md:hidden shrink-0 flex items-center justify-center gap-1 px-3 py-2 border-b border-white/[.05] overflow-hidden">
+    <span class="step done !h-6 !text-[12px]"><span class="n !w-4 !h-4"><i data-lucide="check" style="width:10px;height:10px;stroke-width:2.6"></i></span>一面</span>
+    <span class="step-sep !w-3"></span>
+    <span class="step current !h-6 !text-[12px]"><span class="n !w-4 !h-4">2</span>二面 进行中</span>
+    <span class="step-sep !w-3"></span>
+    <span class="step !h-6 !text-[12px]"><span class="n !w-4 !h-4">3</span>三面</span>
+    <a href="../index.html" class="ml-auto inline-flex items-center gap-1 h-6 px-2 rounded-md bg-white/[.03] border border-white/[.06] text-[11px] text-ink-3 hover:text-cyan-300 shrink-0" title="返回样稿总览"><i data-lucide="layout-grid" style="width:11px;height:11px"></i>总览</a>
+  </div>
+
+  <!-- ================= Body ================= -->
+  <main class="flex-1 min-h-0 flex flex-col lg:flex-row">
+
+    <!-- ===== Left: question + transcript ===== -->
+    <aside class="order-2 lg:order-1 lg:w-[360px] xl:w-[384px] shrink-0 flex flex-col min-h-0 lg:border-r border-t lg:border-t-0 border-white/[.06] panel" aria-label="题目与实时字幕">
+      <!-- Question card -->
+      <section class="p-3 sm:p-4 shrink-0">
+        <div id="qCard" class="glass rounded-2xl">
+          <button id="qToggle" class="w-full flex items-center gap-2.5 px-4 pt-3.5 pb-3 text-left" aria-expanded="true" aria-controls="qBody">
+            <span class="inline-flex items-center justify-center h-5 px-1.5 rounded-md text-[11px] font-semibold tnum text-[#0A0A0F] bg-gradient-to-r from-cyan-300 to-violet-300">Q4</span>
+            <span class="text-[12px] text-ink-3 tnum">第 4 题 / 6 · 当前题目</span>
+            <i data-lucide="chevron-down" id="qChevron" class="ml-auto text-ink-3 transition-transform duration-200"></i>
+          </button>
+          <div id="qPeek" class="hidden px-4 pb-3.5 -mt-1 text-[13px] text-ink-2 truncate">当时你是怎么定位到瓶颈在多表关联查询上的？</div>
+          <div id="qBody" class="px-4 pb-4">
+            <p class="text-[14px] leading-[1.72] text-ink">你在简历里提到把商品列表接口 P99 从 800ms 降到 120ms。当时你是怎么定位到瓶颈在多表关联查询上的？有没有考虑过其他方案？</p>
+            <div class="mt-3 flex flex-wrap items-center gap-1.5">
+              <span class="text-[11.5px] text-ink-3 mr-0.5">考察点</span>
+              <span class="tag tag-cyan"><i data-lucide="git-fork" style="width:12px;height:12px"></i>问题拆解</span>
+              <span class="tag tag-violet"><i data-lucide="layers" style="width:12px;height:12px"></i>技术深度</span>
+            </div>
+
+            <div class="mt-4 pt-3.5 border-t border-white/[.06]">
+              <div class="flex items-center justify-between gap-3">
+                <button id="hintBtn" class="btn btn-ghost !h-8 !text-[12.5px] hover:!border-amber-300/30 hover:!text-amber-100"><i data-lucide="lightbulb" class="text-amber-300" style="width:14px;height:14px"></i><span id="hintLbl">需要提示</span></button>
+                <div class="flex items-center gap-2 text-[11px] text-ink-3">
+                  <span class="hidden sm:inline">方向 · 结构 · 示例</span>
+                  <span class="grid grid-cols-3 gap-1 w-14" aria-hidden="true"><span class="hint-seg" data-h="1"></span><span class="hint-seg" data-h="2"></span><span class="hint-seg" data-h="3"></span></span>
+                </div>
+              </div>
+              <div class="mt-1 space-y-2" aria-live="polite">
+                <div class="hint mt-2.5 rounded-xl p-3 bg-amber-300/[.05] border border-amber-200/10" data-hint="1">
+                  <div class="text-[11px] font-medium text-amber-200/90 tracking-wide">提示 1 · 方向</div>
+                  <p class="mt-1 text-[12.5px] leading-relaxed text-ink-2">别直接给结论。按「怎么发现 → 怎么验证 → 为什么是它」讲出证据链。</p>
+                </div>
+                <div class="hint rounded-xl p-3 bg-amber-300/[.05] border border-amber-200/10" data-hint="2">
+                  <div class="text-[11px] font-medium text-amber-200/90 tracking-wide">提示 2 · 结构</div>
+                  <p class="mt-1 text-[12.5px] leading-relaxed text-ink-2">现象（慢在哪些请求）→ 定位手段（链路追踪 / 慢查询日志 / EXPLAIN）→ 备选方案对比 → 取舍理由与结果。</p>
+                </div>
+                <div class="hint rounded-xl p-3 bg-amber-300/[.05] border border-amber-200/10" data-hint="3">
+                  <div class="text-[11px] font-medium text-amber-200/90 tracking-wide">提示 3 · 示例</div>
+                  <p class="mt-1 text-[12.5px] leading-relaxed text-ink-2">「链路追踪里七成耗时落在 DB span；慢查询日志定位到商品-库存-促销三表 JOIN，EXPLAIN 显示促销表全表扫描。我对比了加缓存和冗余字段两种方案，最终选了……因为……」</p>
+                </div>
+              </div>
+              <p id="hintNote" class="hidden mt-2.5 text-[11px] text-ink-3 flex items-center gap-1.5"><i data-lucide="info" style="width:12px;height:12px"></i>使用提示会在复盘中标注，不影响继续作答</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Transcript -->
+      <section class="flex-1 min-h-0 flex flex-col">
+        <div class="flex items-center gap-2 px-4 sm:px-5 h-10 shrink-0">
+          <i data-lucide="captions" class="text-ink-3" style="width:15px;height:15px"></i>
+          <h2 class="text-[13px] font-medium">实时字幕</h2>
+          <span class="live-dot ml-1" style="background:#22D3EE;box-shadow:0 0 8px rgba(34,211,238,.9)"></span>
+          <span id="msgCount" class="ml-auto text-[11.5px] text-ink-3 tnum">5 条</span>
+        </div>
+        <ol id="transcript" class="fade-top flex-1 min-h-0 max-h-[460px] lg:max-h-none overflow-y-auto scroll-thin px-4 sm:px-5 pb-6 space-y-4" role="log" aria-label="对话记录">
+          <li class="flex items-center gap-3 text-[11px] text-ink-3 py-1">
+            <span class="h-px flex-1 bg-white/[.06]"></span>
+            <span class="inline-flex items-center gap-1.5"><i data-lucide="circle-check" class="text-emerald-300" style="width:12px;height:12px"></i>一面 技术基础 · 已完成 · 76 分</span>
+            <span class="h-px flex-1 bg-white/[.06]"></span>
+          </li>
+          <li class="msg ai">
+            <div class="flex items-center gap-2 text-[11.5px] text-ink-3"><span class="ai-avatar"></span><span class="text-ink-2">沈言</span><span class="tnum">10:42</span></div>
+            <div class="mt-1.5"><p class="bubble">我们进入二面。这一轮聊方案取舍，没有标准答案，我更关心你做决定的过程。先从简历里的性能优化项目开始。</p></div>
+          </li>
+          <li class="msg me">
+            <div class="flex items-center justify-end gap-2 text-[11.5px] text-ink-3"><span class="tnum">11:06</span><span class="text-ink-2">你</span><span class="me-avatar">林</span></div>
+            <div class="mt-1.5"><p class="bubble">好的。那是电商平台的商品列表页，大促前压测发现接口 P99 接近 800ms，我负责后端这块的优化。</p></div>
+          </li>
+          <li class="msg ai">
+            <div class="flex items-center gap-2 text-[11.5px] text-ink-3"><span class="ai-avatar"></span><span class="text-ink-2">沈言</span><span class="tnum">11:31</span><span class="tag tag-mute !h-[18px] !text-[10.5px]">追问</span></div>
+            <div class="mt-1.5"><p class="bubble">当时这个指标的目标是多少？是谁定的？</p></div>
+          </li>
+          <li class="msg me">
+            <div class="flex items-center justify-end gap-2 text-[11.5px] text-ink-3"><span class="tnum">11:58</span><span class="text-ink-2">你</span><span class="me-avatar">林</span></div>
+            <div class="mt-1.5"><p class="bubble">目标是 P99 200ms 以内，是我和 SRE 根据大促流量预估一起定的，最后做到了 120ms。</p></div>
+          </li>
+          <li class="msg ai current" id="qMsg">
+            <div class="flex items-center gap-2 text-[11.5px] text-ink-3"><span class="ai-avatar"></span><span class="text-ink-2">沈言</span><span class="tnum">12:31</span><span class="tag tag-cyan !h-[18px] !text-[10.5px]">Q4</span></div>
+            <div class="mt-1.5"><p class="bubble" id="qBubble"></p></div>
+          </li>
+        </ol>
+      </section>
+    </aside>
+
+    <!-- ===== Center stage ===== -->
+    <section id="stage" class="order-1 lg:order-2 flex-1 min-w-0 min-h-0 flex flex-col relative" aria-label="面试官舞台">
+      <!-- stage top bar -->
+      <div class="relative lg:absolute lg:inset-x-0 lg:top-0 z-[5] flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 pt-3">
+        <div class="flex items-center gap-2.5 h-8 px-3 rounded-lg glass !shadow-none text-[12px] text-ink-2">
+          <span class="tnum">第 4 / 6 题</span>
+          <span class="flex gap-1" aria-hidden="true">
+            <i class="block w-1.5 h-1.5 rounded-full bg-cyan-300/80"></i><i class="block w-1.5 h-1.5 rounded-full bg-cyan-300/80"></i><i class="block w-1.5 h-1.5 rounded-full bg-cyan-300/80"></i><i class="block w-1.5 h-1.5 rounded-full bg-white ring-2 ring-cyan-300/40"></i><i class="block w-1.5 h-1.5 rounded-full bg-white/15"></i><i class="block w-1.5 h-1.5 rounded-full bg-white/15"></i>
+          </span>
+        </div>
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="hidden xl:inline text-[11px] text-ink-3">状态演示</span>
+          <div class="seg glass !shadow-none max-w-full overflow-x-auto" role="group" aria-label="面试官状态演示">
+            <button data-demo="idle" aria-pressed="false"><span class="sw bg-slate-400"></span>待机<span class="kbd hidden sm:inline">1</span></button>
+            <button data-demo="speaking" aria-pressed="false"><span class="sw bg-cyan-300"></span>说话<span class="kbd hidden sm:inline">2</span></button>
+            <button data-demo="listening" aria-pressed="false"><span class="sw bg-teal-300"></span>倾听<span class="kbd hidden sm:inline">3</span></button>
+            <button data-demo="thinking" aria-pressed="false"><span class="sw bg-violet-400"></span>思考<span class="kbd hidden sm:inline">4</span></button>
+          </div>
+          <button id="autoBtn" class="btn btn-ghost !h-[36px] !px-2.5 glass !shadow-none" aria-pressed="false" title="自动循环四种状态">
+            <i data-lucide="repeat" style="width:14px;height:14px"></i><span class="hidden sm:inline">自动</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- orb canvas -->
+      <div id="orbWrap" class="relative h-[min(88vw,360px)] sm:h-[400px] lg:h-auto lg:flex-1 lg:min-h-[260px]">
+        <canvas id="orb" class="absolute inset-0 w-full h-full" role="img" aria-label="面试官沈言的抽象声波光球"></canvas>
+
+        <!-- camera pip -->
+        <div id="pip" class="pip glass hidden fade-up" aria-label="摄像头本机预览">
+          <div class="relative aspect-[4/3] bg-[#0d0d14]">
+            <video id="camVideo" class="absolute inset-0 w-full h-full object-cover -scale-x-100" autoplay muted playsinline></video>
+            <div id="camFallback" class="absolute inset-0 grid place-items-center text-center">
+              <div>
+                <div class="mx-auto w-10 h-10 rounded-full bg-white/[.06] grid place-items-center"><i data-lucide="user-round" class="text-ink-3"></i></div>
+                <div id="camFallbackTxt" class="mt-2 text-[10.5px] text-ink-3 px-2">正在请求摄像头…</div>
+              </div>
+            </div>
+            <span class="absolute top-1.5 left-1.5 inline-flex items-center gap-1 h-5 px-1.5 rounded-md bg-black/50 text-[10px] text-ink-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>本机</span>
+            <button id="pipClose" class="absolute top-1 right-1 w-6 h-6 grid place-items-center rounded-md bg-black/40 text-ink-2 hover:text-white hover:bg-black/60" aria-label="关闭摄像头预览"><i data-lucide="x" style="width:13px;height:13px"></i></button>
+          </div>
+          <div class="px-2.5 py-1.5 text-[10.5px] leading-snug text-ink-3 flex items-start gap-1.5"><i data-lucide="shield-check" class="text-emerald-300/80 mt-px" style="width:11px;height:11px"></i>仅本机预览，不上传、不评分</div>
+        </div>
+      </div>
+
+      <!-- interviewer identity -->
+      <div class="shrink-0 text-center px-4">
+        <div class="flex items-center justify-center gap-2.5">
+          <span class="text-[18px] font-semibold tracking-tight">沈言</span>
+          <span id="statePill" class="state-pill" data-s="idle"><span class="d"></span><span id="stateLbl">待机</span></span>
+        </div>
+        <div class="mt-1 text-[12.5px] text-ink-3">二面 · 方案取舍 · 风格 严谨</div>
+      </div>
+
+      <!-- live caption -->
+      <div class="shrink-0 w-full max-w-[720px] mx-auto px-5 sm:px-8 mt-4 min-h-[104px] sm:min-h-[112px] text-center">
+        <div class="flex items-center justify-center gap-2 text-[11.5px] text-ink-3">
+          <span id="capWho" class="text-ink-2 font-medium">沈言</span><span class="w-1 h-1 rounded-full bg-ink-4"></span><span id="capMeta">待机</span>
+        </div>
+        <p id="capText" class="mt-2 text-[16px] sm:text-[19px] leading-[1.65] tracking-[-0.005em] text-ink break-words"></p>
+      </div>
+
+      <!-- composer -->
+      <div class="shrink-0 w-full max-w-[720px] mx-auto px-3 sm:px-6 mt-2">
+        <div class="glass rounded-2xl p-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="seg !bg-transparent !border-0 !p-0" role="group" aria-label="作答方式">
+              <button data-mode="voice" aria-pressed="true"><i data-lucide="audio-lines" style="width:14px;height:14px"></i>实时语音</button>
+              <button data-mode="transcribe" aria-pressed="false"><i data-lucide="captions" style="width:14px;height:14px"></i>语音转写</button>
+              <button data-mode="text" aria-pressed="false"><i data-lucide="keyboard" style="width:14px;height:14px"></i>文字</button>
+            </div>
+            <div id="modeVoice" class="flex-1 min-w-[180px] flex items-center justify-end gap-2 pr-2 text-[12px] text-ink-3">
+              <span class="truncate">直接开口作答，停顿 1.5 秒自动提交</span>
+            </div>
+          </div>
+
+          <div id="modeTranscribe" class="hidden mt-2 flex items-start gap-2">
+            <button id="recBtn" class="btn btn-ghost !h-10 shrink-0" aria-pressed="false"><span id="recDot" class="w-2 h-2 rounded-full bg-rose-400"></span><span id="recLbl">开始录音</span></button>
+            <textarea id="draft" rows="2" class="flex-1 min-w-0 resize-none rounded-xl bg-white/[.03] border border-white/[.07] focus:border-cyan-300/40 focus:bg-white/[.045] px-3 py-2 text-[13.5px] leading-relaxed placeholder:text-ink-3 outline-none transition-colors" placeholder="录音后，转写文本会出现在这里，可修改后发送"></textarea>
+            <button id="draftSend" class="btn btn-primary !h-10 !w-10 !px-0 shrink-0" aria-label="发送转写" disabled><i data-lucide="arrow-up"></i></button>
+          </div>
+
+          <div id="modeText" class="hidden mt-2 flex items-end gap-2">
+            <div class="flex-1 min-w-0 relative">
+              <textarea id="textInput" rows="2" class="block w-full resize-none rounded-xl bg-white/[.03] border border-white/[.07] focus:border-cyan-300/40 focus:bg-white/[.045] px-3 py-2 pr-14 text-[13.5px] leading-relaxed placeholder:text-ink-3 outline-none transition-colors" placeholder="输入你的回答… Enter 发送，Shift + Enter 换行"></textarea>
+              <span id="charCount" class="absolute right-3 bottom-2 text-[10.5px] text-ink-4 tnum">0</span>
+            </div>
+            <button id="textSend" class="btn btn-primary !h-10 !px-3.5 shrink-0" disabled><i data-lucide="send-horizontal" style="width:15px;height:15px"></i><span class="hidden sm:inline">发送</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- dock -->
+      <div class="shrink-0 px-3 pt-3 pb-4 sm:pb-5 flex justify-center">
+        <div class="glass rounded-2xl p-1.5 flex flex-wrap justify-center items-center gap-1 max-w-full">
+          <button id="micBtn" class="dock-btn mic" aria-pressed="true" aria-label="麦克风（已开启）">
+            <i data-lucide="mic" class="ic-on"></i><i data-lucide="mic-off" class="ic-off hidden"></i>
+            <span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="tip">麦克风 <span class="kbd ml-1">M</span></span>
+          </button>
+          <button id="interruptBtn" class="dock-btn">
+            <i data-lucide="hand"></i>打断，我来说
+            <span class="tip">面试官说话时可随时接过话头</span>
+          </button>
+          <span class="dock-sep" aria-hidden="true"></span>
+          <button id="camBtn" class="dock-btn" aria-pressed="false" aria-label="摄像头本机预览">
+            <i data-lucide="video-off" class="ic-off"></i><i data-lucide="video" class="ic-on hidden"></i>
+            <span class="tip">摄像头 · 仅本机预览</span>
+          </button>
+          <button id="pauseBtn2" class="dock-btn" aria-pressed="false" aria-label="暂停">
+            <i data-lucide="pause" class="ic-pause"></i><i data-lucide="play" class="ic-play hidden"></i>
+            <span class="tip lbl-tip">暂停面试</span>
+          </button>
+          <button class="dock-btn end" data-end aria-label="结束本轮">
+            <i data-lucide="phone-off"></i><span class="hidden sm:inline">结束本轮</span>
+            <span class="tip">结束并生成本轮复盘</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- pause overlay -->
+      <div id="pauseOverlay" class="hidden absolute inset-0 z-20 grid place-items-center bg-[#07070B]/55 backdrop-blur-md fade-in">
+        <div class="text-center px-6">
+          <div class="mx-auto w-14 h-14 rounded-2xl glass grid place-items-center"><i data-lucide="pause" style="width:22px;height:22px"></i></div>
+          <h3 class="mt-5 text-[20px] font-semibold tracking-tight">面试已暂停</h3>
+          <p class="mt-2 text-[13px] text-ink-3">计时已停止，沈言会等你回来。<br class="hidden sm:block">可以先看看提示或整理笔记。</p>
+          <button id="resumeBtn" class="btn btn-primary !h-10 !px-5 mt-6"><i data-lucide="play"></i>继续面试</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Right sidebar ===== -->
+    <aside id="side" class="side lg:order-3 flex flex-col min-h-0" aria-label="本轮侧栏">
+      <div class="side-full h-full flex flex-col min-h-0">
+        <div class="flex items-center gap-5 px-4 border-b border-white/[.06] shrink-0" role="tablist">
+          <button class="tab" role="tab" aria-selected="true" data-tab="points">考察要点</button>
+          <button class="tab" role="tab" aria-selected="false" data-tab="notes">我的笔记</button>
+          <button class="tab" role="tab" aria-selected="false" data-tab="resume">简历引用</button>
+          <button id="sideCollapse" class="icon-btn ml-auto -mr-1.5" aria-label="收起侧栏"><i data-lucide="panel-right-close"></i></button>
+        </div>
+
+        <div class="flex-1 min-h-0 overflow-y-auto scroll-thin">
+          <!-- Points -->
+          <section data-panel="points" class="p-4">
+            <div class="rounded-xl p-3.5 bg-white/[.025] border border-white/[.06]">
+              <div class="flex items-center justify-between text-[12px]"><span class="text-ink-2">二面 · 方案取舍</span><span class="text-ink-3 tnum">已答 3 / 6</span></div>
+              <div class="mt-2.5 grid grid-cols-6 gap-1" aria-hidden="true">
+                <span class="h-1 rounded-full bg-cyan-300/80"></span><span class="h-1 rounded-full bg-cyan-300/80"></span><span class="h-1 rounded-full bg-cyan-300/80"></span><span class="h-1 rounded-full bg-gradient-to-r from-cyan-300 to-violet-400 animate-pulse"></span><span class="h-1 rounded-full bg-white/10"></span><span class="h-1 rounded-full bg-white/10"></span>
+              </div>
+            </div>
+
+            <h3 class="mt-5 text-[12px] font-medium text-ink-3 tracking-wide">本轮考察要点</h3>
+            <ul class="mt-1">
+              <li class="point"><i data-lucide="circle-check" class="text-emerald-300 mt-0.5"></i><div class="min-w-0"><div class="text-[13px] text-ink">结果可量化、可验证</div><div class="mt-0.5 text-[11.5px] text-ink-3">已覆盖 · P99 800ms → 120ms，目标 200ms</div></div></li>
+              <li class="point"><i data-lucide="circle-dot" class="text-cyan-300 mt-0.5"></i><div class="min-w-0"><div class="text-[13px] text-ink">定位过程有证据链</div><div class="mt-0.5 text-[11.5px] text-cyan-200/70">当前题目考察</div></div></li>
+              <li class="point"><i data-lucide="circle-dot" class="text-cyan-300 mt-0.5"></i><div class="min-w-0"><div class="text-[13px] text-ink">至少比较过两种方案</div><div class="mt-0.5 text-[11.5px] text-cyan-200/70">当前题目考察</div></div></li>
+              <li class="point"><i data-lucide="circle-dashed" class="text-amber-300 mt-0.5"></i><div class="min-w-0"><div class="text-[13px] text-ink">取舍标准明确</div><div class="mt-0.5 text-[11.5px] text-ink-3">部分覆盖 · 补充成本 / 一致性 / 维护性</div></div></li>
+              <li class="point"><i data-lucide="circle-dashed" class="text-amber-300 mt-0.5"></i><div class="min-w-0"><div class="text-[13px] text-ink">个人贡献边界清晰</div><div class="mt-0.5 text-[11.5px] text-ink-3">部分覆盖 · 多用「我」而不是「我们」</div></div></li>
+              <li class="point"><i data-lucide="circle" class="text-ink-4 mt-0.5"></i><div class="min-w-0"><div class="text-[13px] text-ink-2">方案的边界与风险</div><div class="mt-0.5 text-[11.5px] text-ink-3">待考察 · 预计 Q5</div></div></li>
+            </ul>
+
+            <div class="mt-4 rounded-xl p-3.5 bg-violet-500/[.06] border border-violet-400/15">
+              <div class="flex items-center gap-2 text-[12px] text-violet-200"><i data-lucide="scan-eye" style="width:14px;height:14px"></i>面试官风格 · 严谨</div>
+              <p class="mt-1.5 text-[12px] leading-relaxed text-ink-2">会追问数字来源和决策依据。尽量给出可复现的细节，比如工具、指标口径、对比数据。</p>
+            </div>
+          </section>
+
+          <!-- Notes -->
+          <section data-panel="notes" class="p-4 hidden">
+            <div class="flex items-center justify-between">
+              <span class="text-[12px] text-ink-3">仅自己可见 · 不参与评分</span>
+              <span id="noteStatus" class="inline-flex items-center gap-1 text-[11px] text-ink-3"><i data-lucide="check" style="width:12px;height:12px"></i>已保存</span>
+            </div>
+            <textarea id="notes" rows="11" class="mt-2.5 w-full resize-none rounded-xl bg-white/[.03] border border-white/[.07] focus:border-cyan-300/40 px-3 py-2.5 text-[13px] leading-[1.75] placeholder:text-ink-3 outline-none transition-colors scroll-thin" placeholder="记下想补充的点…">· 先讲证据链：链路追踪 → 慢查询日志 → EXPLAIN
+· 方案对比：加缓存 / 冗余字段 / 拆查询
+· 强调我的动作：改写 SQL + 建联合索引</textarea>
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+              <button class="note-chip btn btn-ghost !h-7 !px-2.5 !text-[12px]" data-insert="· 关键数字：">+ 关键数字</button>
+              <button class="note-chip btn btn-ghost !h-7 !px-2.5 !text-[12px]" data-insert="· 取舍理由：">+ 取舍理由</button>
+              <button class="note-chip btn btn-ghost !h-7 !px-2.5 !text-[12px]" data-insert="· 我本人的动作：">+ 我的动作</button>
+            </div>
+          </section>
+
+          <!-- Resume -->
+          <section data-panel="resume" class="p-4 hidden">
+            <p class="text-[12px] text-ink-3">面试官本轮可能引用的简历要点</p>
+            <ul class="mt-3 space-y-2">
+              <li class="rounded-xl p-3 border border-cyan-300/25 bg-cyan-400/[.05]">
+                <div class="flex items-center gap-2 text-[11px]"><span class="tag tag-cyan !h-[18px] !text-[10.5px]">当前题目引用</span><span class="text-ink-3 tnum">2024.03 · 大促备战</span></div>
+                <p class="mt-2 text-[13px] leading-relaxed text-ink">商品列表接口 P99 从 800ms 降到 120ms</p>
+                <button class="quote-btn mt-2 inline-flex items-center gap-1.5 text-[11.5px] text-ink-3 hover:text-cyan-200 transition-colors"><i data-lucide="quote" style="width:12px;height:12px"></i>引用到笔记</button>
+              </li>
+              <li class="rounded-xl p-3 border border-white/[.07] bg-white/[.02] hover:border-white/[.12] transition-colors">
+                <div class="text-[11px] text-ink-3 tnum">2024.03 · 电商平台</div>
+                <p class="mt-1.5 text-[13px] leading-relaxed text-ink">引入 Redis 二级缓存，热点商品命中率提升至 93%</p>
+                <button class="quote-btn mt-2 inline-flex items-center gap-1.5 text-[11.5px] text-ink-3 hover:text-cyan-200 transition-colors"><i data-lucide="quote" style="width:12px;height:12px"></i>引用到笔记</button>
+              </li>
+              <li class="rounded-xl p-3 border border-white/[.07] bg-white/[.02] hover:border-white/[.12] transition-colors">
+                <div class="text-[11px] text-ink-3 tnum">2023.09 – 2024.01</div>
+                <p class="mt-1.5 text-[13px] leading-relaxed text-ink">主导慢查询治理，沉淀 SQL 审核规范并接入 CI</p>
+                <button class="quote-btn mt-2 inline-flex items-center gap-1.5 text-[11.5px] text-ink-3 hover:text-cyan-200 transition-colors"><i data-lucide="quote" style="width:12px;height:12px"></i>引用到笔记</button>
+              </li>
+              <li class="rounded-xl p-3 border border-white/[.07] bg-white/[.02] hover:border-white/[.12] transition-colors">
+                <div class="text-[11px] text-ink-3 tnum">2023.03 – 2023.08</div>
+                <p class="mt-1.5 text-[13px] leading-relaxed text-ink">负责订单服务从单体拆分为 4 个微服务</p>
+                <button class="quote-btn mt-2 inline-flex items-center gap-1.5 text-[11.5px] text-ink-3 hover:text-cyan-200 transition-colors"><i data-lucide="quote" style="width:12px;height:12px"></i>引用到笔记</button>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="shrink-0 px-4 py-3 border-t border-white/[.06] text-[11px] text-ink-3 flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 truncate"><i data-lucide="lock" style="width:12px;height:12px"></i>录音仅用于本轮复盘</span>
+          <a href="../index.html" class="inline-flex items-center gap-1 text-ink-2 hover:text-cyan-300 transition-colors shrink-0"><i data-lucide="layout-grid" style="width:12px;height:12px"></i>样稿总览</a>
+        </div>
+      </div>
+
+      <!-- collapsed rail (desktop) -->
+      <div class="side-rail h-full flex-col items-center gap-1.5 py-3">
+        <button id="sideExpand" class="icon-btn" aria-label="展开侧栏"><i data-lucide="panel-right-open"></i></button>
+        <span class="w-6 h-px bg-white/[.08] my-1"></span>
+        <button class="icon-btn rail-btn" data-tab="points" aria-label="考察要点" title="考察要点"><i data-lucide="list-checks"></i></button>
+        <button class="icon-btn rail-btn" data-tab="notes" aria-label="我的笔记" title="我的笔记"><i data-lucide="notebook-pen"></i></button>
+        <button class="icon-btn rail-btn" data-tab="resume" aria-label="简历引用" title="简历引用"><i data-lucide="file-text"></i></button>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- ================= End modal ================= -->
+<div id="endModal" class="fixed inset-0 z-[60] hidden" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+  <div data-close class="absolute inset-0 bg-black/65 backdrop-blur-sm fade-in"></div>
+  <div class="relative mx-auto mt-[18vh] w-[calc(100%-24px)] max-w-[420px] rounded-2xl glass !bg-[#121219]/95 p-6 fade-up">
+    <div class="w-10 h-10 rounded-xl grid place-items-center bg-rose-400/10 border border-rose-300/20 text-rose-300"><i data-lucide="phone-off"></i></div>
+    <h3 id="endTitle" class="mt-4 text-[17px] font-semibold tracking-tight">结束本轮面试？</h3>
+    <p class="mt-2 text-[13px] leading-relaxed text-ink-2">已作答 3 / 6 题，用时 <span id="endElapsed" class="tnum text-ink">12:48</span>。结束后会基于已作答内容生成二面复盘，三面可稍后继续。</p>
+    <div class="mt-6 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
+      <button data-close class="btn btn-ghost !h-10">继续面试</button>
+      <a href="./home.html" class="btn btn-danger !h-10"><i data-lucide="log-out"></i>结束并返回工作台</a>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite">
+  <div class="glass !bg-[#16161E]/95 rounded-xl px-3.5 h-10 inline-flex items-center gap-2 text-[13px] text-ink"><i data-lucide="check-circle-2" class="text-emerald-300"></i><span id="toastTxt"></span></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (window.lucide && lucide.createIcons) lucide.createIcons();
+
+  /* =========================================================
+     Smooth value noise (3D) — drives orb deformation & fake volume
+     ========================================================= */
+  function hash(x, y, z) {
+    let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 1440662683);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function noise3(x, y, z) {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+    const xf = x - xi, yf = y - yi, zf = z - zi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+    const a = lerp(lerp(hash(xi, yi, zi), hash(xi + 1, yi, zi), u), lerp(hash(xi, yi + 1, zi), hash(xi + 1, yi + 1, zi), u), v);
+    const b = lerp(lerp(hash(xi, yi, zi + 1), hash(xi + 1, yi, zi + 1), u), lerp(hash(xi, yi + 1, zi + 1), hash(xi + 1, yi + 1, zi + 1), u), v);
+    return lerp(a, b, w);
+  }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+  /* =========================================================
+     Orb renderer (canvas 2D + requestAnimationFrame)
+     ========================================================= */
+  const Orb = (function () {
+    const cvs = $('#orb'), wrap = $('#orbWrap'), ctx = cvs.getContext('2d');
+    let W = 1, H = 1;
+    function resize() {
+      const r = wrap.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = Math.max(1, r.width); H = Math.max(1, r.height);
+      cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    if ('ResizeObserver' in window) new ResizeObserver(resize).observe(wrap);
+    window.addEventListener('resize', resize);
+    resize();
+
+    const PRESETS = {
+      idle:      { wI: 1, wS: 0, wL: 0, wT: 0, amp: .03,  freq: 1.1, speed: .22, swirl: .22, glow: .5,  scale: .93, c1: [96, 165, 250], c2: [59, 130, 246], c3: [129, 140, 248] },
+      speaking:  { wI: 0, wS: 1, wL: 0, wT: 0, amp: .045, freq: 1.4, speed: .75, swirl: .6,  glow: 1,   scale: 1,   c1: [34, 211, 238], c2: [59, 130, 246], c3: [167, 139, 250] },
+      listening: { wI: 0, wS: 0, wL: 1, wT: 0, amp: .025, freq: 1.2, speed: .35, swirl: .3,  glow: .7,  scale: .84, c1: [45, 212, 191], c2: [34, 211, 238], c3: [52, 211, 153] },
+      thinking:  { wI: 0, wS: 0, wL: 0, wT: 1, amp: .04,  freq: 2.6, speed: 1.1, swirl: 1.7, glow: .75, scale: .9,  c1: [167, 139, 250], c2: [99, 102, 241], c3: [232, 121, 249] }
+    };
+    const cur = JSON.parse(JSON.stringify(PRESETS.idle));
+    let target = 'idle';
+    let t = 0, last = 0, phase = 0, swirl = 0, dim = 0;
+    let vS = 0, vU = 0, gate = 1;
+    const ripples = []; let lastRipple = 0;
+    const motes = Array.from({ length: 26 }, (_, i) => ({ p: Math.random(), a: (i / 26) * Math.PI * 2 + Math.random() * .2, s: .25 + Math.random() * .3 }));
+    const api = { micOn: true, paused: false, talkGate: 1, onFrame: null };
+
+    function rgba(c, a) { return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + clamp(a, 0, 1).toFixed(3) + ')'; }
+
+    function blob(cx, cy, r, amp, freq, z, seed, n) {
+      const p = new Path2D();
+      for (let i = 0; i <= n; i++) {
+        const a = (i / n) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        const k = noise3(ca * freq + seed, sa * freq + seed * .7, z) * .7 + noise3(ca * freq * 2.1 + seed + 9, sa * freq * 2.1 - 3, z * 1.4) * .3;
+        const rr = r * (1 + amp * (k - .5) * 2);
+        if (i === 0) p.moveTo(cx + ca * rr, cy + sa * rr); else p.lineTo(cx + ca * rr, cy + sa * rr);
+      }
+      p.closePath();
+      return p;
+    }
+
+    // simulated interviewer voice: syllables × phrase gate × punctuation gate
+    function speakTarget(tt) {
+      const syl = noise3(tt * 6.2, 3.1, .5), syl2 = noise3(tt * 14, 8.7, 1.5), phr = noise3(tt * .6, 11.3, 2.5);
+      return clamp((.15 + .65 * syl + .25 * syl2) * smoothstep(.26, .44, phr) * gate * 1.15, 0, 1);
+    }
+    // simulated candidate voice (only when listening & mic on), otherwise room floor
+    function userTarget(tt) {
+      if (!api.micOn) return 0;
+      if (target !== 'listening' || api.paused) return .03 + .04 * noise3(tt * 3, 9, 9);
+      const base = noise3(tt * 4.5, 21.7, 0) * .7 + noise3(tt * 11, 5.5, 3) * .3;
+      return clamp(base * smoothstep(.3, .48, noise3(tt * .5, 40.1, 4)) * 1.2, 0, 1);
+    }
+
+    function frame(now) {
+      const dt = Math.min(.05, last ? (now - last) / 1000 : .016); last = now;
+      const ms = reduceMotion ? .35 : 1;
+      t += dt * ms;
+      const k = 1 - Math.exp(-dt * 3.2), tp = PRESETS[target];
+      for (const key in tp) {
+        if (Array.isArray(tp[key])) for (let i = 0; i < 3; i++) cur[key][i] += (tp[key][i] - cur[key][i]) * k;
+        else cur[key] += (tp[key] - cur[key]) * k;
+      }
+      dim += ((api.paused ? 1 : 0) - dim) * (1 - Math.exp(-dt * 5));
+      gate += (api.talkGate - gate) * Math.min(1, dt * 10);
+      const sv = api.paused ? 0 : speakTarget(t); vS += (sv - vS) * Math.min(1, dt * 12);
+      const uv = userTarget(t); vU += (uv - vU) * Math.min(1, dt * 10);
+      if (api.onFrame) api.onFrame(vS * cur.wS, vU, t);
+
+      const E = cur.wS * vS, L = cur.wL * vU;
+      phase += dt * ms * cur.speed * (1 + E * 1.6) * (1 - dim * .8);
+      swirl += dt * ms * cur.swirl * (1 - dim * .8);
+
+      ctx.clearRect(0, 0, W, H);
+      const cx = W / 2, cy = H * .5;
+      const base = Math.min(W, H) * (W < 560 ? .27 : .25);
+      const breath = 1 + Math.sin(t * 1.3) * .02 * (cur.wI + cur.wL * .5);
+      const R = base * cur.scale * breath * (1 + E * .1 + L * .05);
+      ctx.globalAlpha = 1 - dim * .5;
+
+      // 1. ambient halo (radius clamped so it fades out before the canvas edge)
+      const haloR = Math.max(R * 1.6, Math.min(R * 3, cy, H - cy, cx));
+      let g = ctx.createRadialGradient(cx, cy, R * .4, cx, cy, haloR);
+      g.addColorStop(0, rgba(cur.c2, .3 * cur.glow * (1 + E * .7)));
+      g.addColorStop(.38, rgba(cur.c3, .09 * cur.glow * (1 + E)));
+      g.addColorStop(1, rgba(cur.c3, 0));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+      // 2. floor reflection
+      ctx.save(); ctx.translate(cx, cy + R * 1.62); ctx.scale(1, .14);
+      g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 1.5);
+      g.addColorStop(0, rgba(cur.c1, .32 * cur.glow * (1 + E))); g.addColorStop(1, rgba(cur.c1, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * 1.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+      ctx.globalCompositeOperation = 'lighter';
+
+      // 3. speaking ripples
+      if (!reduceMotion && !api.paused && cur.wS > .5 && vS > .52 && t - lastRipple > .3) { ripples.push({ r: R * 1.04, a: .5 }); lastRipple = t; }
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i]; rp.r += dt * R * .9 * ms; rp.a -= dt * .5;
+        if (rp.a <= 0) { ripples.splice(i, 1); continue; }
+        ctx.beginPath(); ctx.arc(cx, cy, rp.r, 0, Math.PI * 2);
+        ctx.strokeStyle = rgba(cur.c1, rp.a * cur.wS * .7); ctx.lineWidth = 1.2; ctx.stroke();
+      }
+
+      // 4. sound-wave contours
+      for (let j = 0; j < 3; j++) {
+        const rr = R * (1.1 + j * .075);
+        const amp = .01 + cur.wS * (.022 + E * .11) * (1 + j * .45) + cur.wT * .02 + L * .05;
+        const p = blob(cx, cy, rr, amp, cur.freq * 1.3 + j * .4, phase * 1.3 + j * .7, 20 + j * 7, 140);
+        ctx.strokeStyle = rgba(j % 2 ? cur.c3 : cur.c1, (.08 + .38 * cur.wS * (.25 + E) + .06 * cur.wI + .08 * cur.wL) * (1 - j * .25));
+        ctx.lineWidth = 1; ctx.stroke(p);
+      }
+
+      // 5. listening: radial level ticks + inbound motes
+      if (cur.wL > .02) {
+        const N = 96, r0 = R * 1.44;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < N; i++) {
+          const a = (i / N) * Math.PI * 2 - Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a);
+          const n = noise3(ca * 1.6 + 50, sa * 1.6, t * 1.8);
+          const len = R * (.02 + vU * (.04 + .26 * n * n * 1.6));
+          ctx.beginPath(); ctx.moveTo(cx + ca * r0, cy + sa * r0); ctx.lineTo(cx + ca * (r0 + len), cy + sa * (r0 + len));
+          ctx.strokeStyle = rgba(cur.c1, cur.wL * (.18 + .6 * n)); ctx.lineWidth = 2; ctx.stroke();
+        }
+        for (const m of motes) {
+          m.p += dt * ms * m.s * (.4 + vU * 1.2); if (m.p > 1) { m.p -= 1; m.a = Math.random() * Math.PI * 2; }
+          const rr = R * (2.05 - .55 * m.p);
+          ctx.beginPath(); ctx.arc(cx + Math.cos(m.a) * rr, cy + Math.sin(m.a) * rr, 1.3, 0, Math.PI * 2);
+          ctx.fillStyle = rgba(cur.c2, cur.wL * Math.sin(m.p * Math.PI) * .7); ctx.fill();
+        }
+      }
+
+      // 6. thinking: orbiting comets + travelling dotted ring
+      if (cur.wT > .02) {
+        const N2 = 72;
+        for (let i = 0; i < N2; i++) {
+          const a = (i / N2) * Math.PI * 2, wv = .5 + .5 * Math.sin(i * .35 - t * 5);
+          ctx.beginPath(); ctx.arc(cx + Math.cos(a) * R * 1.5, cy + Math.sin(a) * R * 1.5, 1.2, 0, Math.PI * 2);
+          ctx.fillStyle = rgba(cur.c1, cur.wT * (.06 + .55 * wv * wv)); ctx.fill();
+        }
+        for (let c = 0; c < 3; c++) {
+          const dir = c % 2 ? -1 : 1, rr = R * (1.2 + c * .1), head = t * (1.9 - c * .4) * dir + c * 2.1, len = 1.15, segs = 22;
+          for (let s = 0; s < segs; s++) {
+            const f = s / segs, a1 = head - dir * len * f, a2 = head - dir * len * (f + 1 / segs);
+            ctx.beginPath(); ctx.arc(cx, cy, rr, Math.min(a1, a2), Math.max(a1, a2));
+            ctx.strokeStyle = rgba(c === 1 ? cur.c3 : cur.c1, cur.wT * (1 - f) * .85); ctx.lineWidth = 2.2 * (1 - f) + .3; ctx.stroke();
+          }
+          const hx = cx + Math.cos(head) * rr, hy = cy + Math.sin(head) * rr;
+          g = ctx.createRadialGradient(hx, hy, 0, hx, hy, 9);
+          g.addColorStop(0, 'rgba(255,255,255,' + (.9 * cur.wT).toFixed(3) + ')'); g.addColorStop(1, rgba(cur.c1, 0));
+          ctx.fillStyle = g; ctx.fillRect(hx - 9, hy - 9, 18, 18);
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over';
+
+      // 7. core sphere (clipped liquid light)
+      const body = blob(cx, cy, R, cur.amp + E * .12 + L * .05, cur.freq, phase, 0, 128);
+      ctx.save(); ctx.clip(body);
+      g = ctx.createRadialGradient(cx, cy + R * .3, R * .1, cx, cy, R * 1.15);
+      g.addColorStop(0, rgba(cur.c2, .5)); g.addColorStop(1, 'rgba(8,10,24,1)');
+      ctx.fillStyle = g; ctx.fillRect(cx - R * 1.4, cy - R * 1.4, R * 2.8, R * 2.8);
+      ctx.globalCompositeOperation = 'lighter';
+      const cols = [cur.c1, cur.c2, cur.c3];
+      for (let j = 0; j < 3; j++) {
+        const ang = swirl * (1 + j * .3) * (j === 1 ? -1 : 1) + j * 2.094;
+        const rad = R * (.38 + .12 * Math.sin(t * .7 + j));
+        const lx = cx + Math.cos(ang) * rad, ly = cy + Math.sin(ang) * rad * .85;
+        g = ctx.createRadialGradient(lx, ly, 0, lx, ly, R * (.95 + E * .3));
+        g.addColorStop(0, rgba(cols[j], .78)); g.addColorStop(1, rgba(cols[j], 0));
+        ctx.fillStyle = g; ctx.fillRect(cx - R * 1.4, cy - R * 1.4, R * 2.8, R * 2.8);
+      }
+      if (E > .01) {
+        g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * .85);
+        g.addColorStop(0, 'rgba(255,255,255,' + (E * .35).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      g = ctx.createRadialGradient(cx - R * .25, cy - R * .35, R * .2, cx, cy, R * 1.1);
+      g.addColorStop(0, 'rgba(4,5,14,0)'); g.addColorStop(.72, 'rgba(4,5,14,.12)'); g.addColorStop(1, 'rgba(4,5,14,.6)');
+      ctx.fillStyle = g; ctx.fillRect(cx - R * 1.4, cy - R * 1.4, R * 2.8, R * 2.8);
+      g = ctx.createRadialGradient(cx - R * .32, cy - R * .42, 0, cx - R * .32, cy - R * .42, R * .58);
+      g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(cx - R * 1.4, cy - R * 1.4, R * 2.8, R * 2.8);
+      ctx.restore();
+
+      // 8. rim light
+      ctx.globalCompositeOperation = 'lighter';
+      g = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+      g.addColorStop(0, rgba(cur.c1, .85)); g.addColorStop(.5, rgba(cur.c2, .12)); g.addColorStop(1, rgba(cur.c3, .55));
+      ctx.strokeStyle = g; ctx.lineWidth = 1.3; ctx.stroke(body);
+      ctx.strokeStyle = rgba(cur.c1, .06 + E * .1); ctx.lineWidth = 7; ctx.stroke(body);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    api.set = function (s) { if (PRESETS[s]) target = s; };
+    api.get = function () { return target; };
+    return api;
+  })();
+
+  /* =========================================================
+     UI state
+     ========================================================= */
+  const QUESTION = '你在简历里提到把商品列表接口 P99 从 800ms 降到 120ms。当时你是怎么定位到瓶颈在多表关联查询上的？有没有考虑过其他方案？';
+  const ANSWER_DRAFT = '我先看了链路追踪，发现七成以上的耗时落在数据库这一段，然后用慢查询日志把范围缩到商品、库存、促销三张表的关联查询上，EXPLAIN 显示促销表没有走索引……';
+  const FOLLOWUPS = [
+    '明白。那你为什么最终没有直接加缓存？在一致性和开发成本上，你是怎么权衡的？',
+    '如果大促流量再翻三倍，你现在的方案最先会在哪里出问题？',
+    '这个优化里，哪一步是你独立完成的，哪一步依赖了团队？'
+  ];
+  const STATE_TEXT = { idle: '待机', speaking: '正在说话', listening: '在听你说', thinking: '思考中' };
+
+  const S = { state: 'idle', auto: false, autoTimer: 0, mic: true, paused: false, mode: 'voice', recording: false, followIdx: 0, hint: 0, elapsed: 12 * 60 + 48, total: 30 * 60, line: QUESTION, msgs: 5 };
+  const capWho = $('#capWho'), capMeta = $('#capMeta'), capText = $('#capText'), transcript = $('#transcript');
+  let flowT = 0, typeTok = 0, typingBubble = null, typingFull = '';
+
+  function fmt(sec) { const m = Math.floor(sec / 60), s = sec % 60; return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); }
+  function setTxt(el, s) { if (el.tagName === 'TEXTAREA') el.value = s; else el.textContent = s; }
+
+  let toastT = 0;
+  function toast(msg) {
+    $('#toastTxt').textContent = msg; $('#toast').classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => $('#toast').classList.remove('show'), 1800);
+  }
+
+  function setState(s) {
+    S.state = s; Orb.set(s);
+    document.body.dataset.state = s;
+    $('#statePill').dataset.s = s; $('#stateLbl').textContent = STATE_TEXT[s];
+    $$('[data-demo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.demo === s ? 'true' : 'false'));
+  }
+  function setCaption(who, meta, cls) {
+    capWho.textContent = who; capMeta.textContent = meta;
+    capText.className = 'mt-2 text-[16px] sm:text-[19px] leading-[1.65] tracking-[-0.005em] text-ink break-words' + (cls ? ' ' + cls : '');
+    capText.classList.remove('fade-up'); void capText.offsetWidth; capText.classList.add('fade-up');
+  }
+  function nearBottom() { return transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 80; }
+  function scrollTranscript(force) { if (force || nearBottom()) transcript.scrollTop = transcript.scrollHeight; }
+
+  /* ---------- typewriter ---------- */
+  function cancelTyping() {
+    typeTok++;
+    if (typingBubble) { typingBubble.textContent = typingFull; typingBubble.classList.remove('caret'); typingBubble = null; }
+    capText.classList.remove('caret');
+    Orb.talkGate = 1;
+  }
+  function typeText(text, targets, opts) {
+    opts = opts || {};
+    const tok = ++typeTok;
+    targets.forEach(el => el.classList.add('caret'));
+    if (reduceMotion) {
+      targets.forEach(el => { setTxt(el, text); el.classList.remove('caret'); });
+      return Promise.resolve(true);
+    }
+    let i = 0;
+    return new Promise(resolve => {
+      (function tick() {
+        if (tok !== typeTok) { resolve(false); return; }
+        if (S.paused) { setTimeout(tick, 150); return; }
+        i++;
+        const s = text.slice(0, i);
+        targets.forEach(el => setTxt(el, (opts.tail && el === capText && s.length > opts.tail) ? '…' + s.slice(-opts.tail) : s));
+        if (opts.onTick) opts.onTick();
+        const ch = text.charAt(i - 1), punct = '，。？！；：……'.indexOf(ch) > -1;
+        if (opts.gate) Orb.talkGate = punct ? 0 : 1;
+        if (i >= text.length) { targets.forEach(el => el.classList.remove('caret')); Orb.talkGate = 1; resolve(true); return; }
+        setTimeout(tick, punct ? (opts.pause || 320) : (opts.speed || 52) + Math.random() * 26);
+      })();
+    });
+  }
+
+  /* ---------- flow ---------- */
+  let flowJob = null;
+  function clearFlow() { clearTimeout(flowT); if (flowJob) { flowJob.cancel = true; flowJob = null; } }
+  function scheduleFlow(fn, ms) {
+    clearFlow();
+    const job = { cancel: false, left: ms };
+    flowJob = job;
+    (function step() {
+      if (job.cancel) return;
+      if (!S.paused) job.left -= 60;
+      if (job.left <= 0) { flowJob = null; fn(); return; }
+      setTimeout(step, 60);
+    })();
+  }
+  function goSpeaking(text, bubble, advance) {
+    clearFlow(); cancelTyping();
+    setState('speaking'); setCaption('沈言', bubble ? '正在提问' : '正在说话');
+    const targets = [capText];
+    if (bubble) { typingBubble = bubble; typingFull = text; targets.push(bubble); }
+    typeText(text, targets, { gate: true, onTick: () => bubble && scrollTranscript() }).then(done => {
+      if (bubble && typingBubble === bubble) typingBubble = null;
+      if (done && advance && !S.auto) scheduleFlow(() => goListening(), 1200);
+    });
+  }
+  function goListening() {
+    clearFlow(); cancelTyping();
+    setState('listening');
+    if (!S.mic) { setCaption('你', '麦克风已关闭', 'muted'); capText.textContent = '打开麦克风开始回答，或切换为文字作答。'; return; }
+    if (S.mode === 'transcribe') { setCaption('你', '语音转写', 'muted'); capText.textContent = '点击「开始录音」，转写结果可编辑后再发送。'; return; }
+    if (S.mode === 'text') { setCaption('你', '文字作答', 'muted'); capText.textContent = '在下方输入你的回答，Enter 发送。'; return; }
+    setCaption('你', '实时转写中', 'interim');
+    typeText(ANSWER_DRAFT, [capText], { speed: 88, pause: 460, tail: 58 });
+  }
+  function goThinking() {
+    clearFlow(); cancelTyping();
+    setState('thinking'); setCaption('沈言', '思考中');
+    capText.innerHTML = '<span class="shimmer-text">结合你的回答和简历要点，组织下一个追问…</span>';
+  }
+  function goIdle() {
+    clearFlow(); cancelTyping();
+    setState('idle'); setCaption('沈言', '待机', 'muted');
+    capText.textContent = '准备好后直接开口，或切换为文字作答。';
+  }
+  const GO = { idle: goIdle, speaking: () => goSpeaking(S.line, null, false), listening: goListening, thinking: goThinking };
+
+  function addBubble(role, text, tag) {
+    const li = document.createElement('li');
+    li.className = 'msg ' + (role === 'ai' ? 'ai' : 'me') + ' fade-up';
+    const time = fmt(S.elapsed);
+    li.innerHTML = role === 'ai'
+      ? '<div class="flex items-center gap-2 text-[11.5px] text-ink-3"><span class="ai-avatar"></span><span class="text-ink-2">沈言</span><span class="tnum">' + time + '</span>' + (tag ? '<span class="tag tag-mute !h-[18px] !text-[10.5px]">' + tag + '</span>' : '') + '</div><div class="mt-1.5"><p class="bubble"></p></div>'
+      : '<div class="flex items-center justify-end gap-2 text-[11.5px] text-ink-3"><span class="tnum">' + time + '</span><span class="text-ink-2">你</span><span class="me-avatar">林</span></div><div class="mt-1.5"><p class="bubble"></p></div>';
+    $$('.msg.current', transcript).forEach(m => m.classList.remove('current'));
+    if (role === 'ai') li.classList.add('current');
+    const p = $('.bubble', li); p.textContent = text;
+    transcript.appendChild(li);
+    S.msgs++; $('#msgCount').textContent = S.msgs + ' 条';
+    scrollTranscript(true);
+    return p;
+  }
+
+  function sendAnswer(text) {
+    text = (text || '').trim(); if (!text) return;
+    stopAuto();
+    addBubble('me', text);
+    goThinking();
+    scheduleFlow(() => {
+      const q = FOLLOWUPS[S.followIdx++ % FOLLOWUPS.length];
+      S.line = q;
+      goSpeaking(q, addBubble('ai', '', '追问'), true);
+    }, reduceMotion ? 600 : 2000);
+  }
+
+  /* ---------- demo controls ---------- */
+  function stopAuto() { if (!S.auto) return; S.auto = false; clearInterval(S.autoTimer); $('#autoBtn').setAttribute('aria-pressed', 'false'); }
+  $$('[data-demo]').forEach(b => b.addEventListener('click', () => { stopAuto(); if (S.paused) setPaused(false); GO[b.dataset.demo](); }));
+  const ORDER = ['idle', 'speaking', 'listening', 'thinking'];
+  $('#autoBtn').addEventListener('click', () => {
+    if (S.auto) { stopAuto(); toast('已停止自动演示'); return; }
+    if (S.paused) setPaused(false);
+    S.auto = true; $('#autoBtn').setAttribute('aria-pressed', 'true');
+    let i = (ORDER.indexOf(S.state) + 1) % 4; GO[ORDER[i]]();
+    S.autoTimer = setInterval(() => { if (S.paused) return; i = (i + 1) % 4; GO[ORDER[i]](); }, 5200);
+    toast('自动循环四种状态 · 每 5 秒切换');
+  });
+
+  /* ---------- interrupt ---------- */
+  $('#interruptBtn').addEventListener('click', () => {
+    stopAuto(); if (S.paused) setPaused(false);
+    if (typingBubble) {
+      typeTok++;
+      const b = typingBubble; typingBubble = null;
+      b.textContent = (b.textContent || '') + '…'; b.classList.remove('caret');
+      const meta = b.closest('.msg').firstElementChild;
+      meta.insertAdjacentHTML('beforeend', '<span class="tag tag-rose !h-[18px] !text-[10.5px]">已打断</span>');
+    }
+    if (!S.mic) setMic(true);
+    goListening();
+    toast('已打断，轮到你了');
+  });
+
+  /* ---------- mic ---------- */
+  function setMic(on) {
+    S.mic = on; Orb.micOn = on;
+    const b = $('#micBtn');
+    b.classList.toggle('is-muted', !on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-label', on ? '麦克风（已开启）' : '麦克风（已关闭）');
+    $('.ic-on', b).classList.toggle('hidden', !on); $('.ic-off', b).classList.toggle('hidden', on);
+  }
+  $('#micBtn').addEventListener('click', () => { setMic(!S.mic); toast(S.mic ? '麦克风已开启' : '麦克风已关闭'); if (S.state === 'listening') goListening(); });
+
+  const meterBars = $$('#micBtn .meter i');
+  Orb.onFrame = function (speak, user, tt) {
+    for (let i = 0; i < meterBars.length; i++) {
+      const n = noise3(tt * 7 + i * 3.3, i * 1.7, 2);
+      const h = S.mic ? clamp(.14 + user * (.45 + .75 * n), .14, 1) : .14;
+      meterBars[i].style.transform = 'scaleY(' + h.toFixed(3) + ')';
+    }
+  };
+
+  /* ---------- pause ---------- */
+  let resumeState = 'idle';
+  function setPaused(p) {
+    if (S.paused === p) return;
+    S.paused = p; Orb.paused = p;
+    document.body.classList.toggle('is-paused', p);
+    $('#pauseOverlay').classList.toggle('hidden', !p);
+    ['#pauseBtn', '#pauseBtn2'].forEach(id => {
+      const b = $(id); b.setAttribute('aria-pressed', p ? 'true' : 'false');
+      $('.ic-pause', b).classList.toggle('hidden', p); $('.ic-play', b).classList.toggle('hidden', !p);
+      const l = $('.lbl', b); if (l) l.textContent = p ? '继续' : '暂停';
+      const tl = $('.lbl-tip', b); if (tl) tl.textContent = p ? '继续面试' : '暂停面试';
+      b.setAttribute('aria-label', p ? '继续' : '暂停');
+    });
+    if (p) { resumeState = S.state; Orb.set('idle'); $('#resumeBtn').focus(); }
+    else { Orb.set(resumeState); }
+  }
+  $('#pauseBtn').addEventListener('click', () => setPaused(!S.paused));
+  $('#pauseBtn2').addEventListener('click', () => setPaused(!S.paused));
+  $('#resumeBtn').addEventListener('click', () => setPaused(false));
+
+  /* ---------- timer & latency ---------- */
+  setInterval(() => {
+    if (S.paused || S.elapsed >= S.total) return;
+    S.elapsed++;
+    $('#elapsed').textContent = fmt(S.elapsed);
+    $('#timeBar').style.width = (S.elapsed / S.total * 100).toFixed(2) + '%';
+  }, 1000);
+  setInterval(() => { $('#latency').textContent = (38 + Math.round(Math.random() * 22)) + 'ms'; }, 2400);
+
+  /* ---------- end modal ---------- */
+  const endModal = $('#endModal');
+  function openEnd() { $('#endElapsed').textContent = fmt(S.elapsed); endModal.classList.remove('hidden'); setTimeout(() => $('[data-close].btn', endModal).focus(), 20); }
+  function closeEnd() { endModal.classList.add('hidden'); }
+  $$('[data-end]').forEach(b => b.addEventListener('click', openEnd));
+  $$('[data-close]', endModal).forEach(b => b.addEventListener('click', closeEnd));
+
+  /* ---------- question card & hints ---------- */
+  $('#qToggle').addEventListener('click', () => {
+    const open = $('#qToggle').getAttribute('aria-expanded') !== 'true';
+    $('#qToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+    $('#qBody').classList.toggle('hidden', !open); $('#qPeek').classList.toggle('hidden', open);
+    $('#qChevron').style.transform = open ? '' : 'rotate(-90deg)';
+  });
+  const HINT_NAMES = ['', '方向', '结构', '示例'];
+  $('#hintBtn').addEventListener('click', () => {
+    if (S.hint >= 3) return;
+    S.hint++;
+    $('[data-hint="' + S.hint + '"]').classList.add('show');
+    $$('.hint-seg').forEach(s => s.classList.toggle('on', +s.dataset.h <= S.hint));
+    $('#hintNote').classList.remove('hidden');
+    if (S.hint < 3) $('#hintLbl').textContent = '下一级提示 · ' + HINT_NAMES[S.hint + 1];
+    else { $('#hintLbl').textContent = '已展示全部提示'; $('#hintBtn').disabled = true; $('#hintBtn').classList.add('opacity-50', 'cursor-not-allowed'); }
+  });
+
+  /* ---------- answer modes ---------- */
+  function setMode(m) {
+    S.mode = m;
+    $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m ? 'true' : 'false'));
+    $('#modeVoice').classList.toggle('hidden', m !== 'voice');
+    $('#modeTranscribe').classList.toggle('hidden', m !== 'transcribe');
+    $('#modeText').classList.toggle('hidden', m !== 'text');
+    if (m !== 'transcribe' && S.recording) stopRec();
+    if (m === 'text') setTimeout(() => $('#textInput').focus(), 30);
+    if (S.state === 'listening') goListening();
+  }
+  $$('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+  const textInput = $('#textInput'), textSend = $('#textSend');
+  function syncText() { const v = textInput.value.trim(); textSend.disabled = !v; $('#charCount').textContent = textInput.value.length; }
+  textInput.addEventListener('input', syncText);
+  textInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (textInput.value.trim()) { sendAnswer(textInput.value); textInput.value = ''; syncText(); } }
+  });
+  textSend.addEventListener('click', () => { sendAnswer(textInput.value); textInput.value = ''; syncText(); textInput.focus(); });
+
+  const draft = $('#draft'), draftSend = $('#draftSend');
+  function syncDraft() { draftSend.disabled = !draft.value.trim() || S.recording; }
+  draft.addEventListener('input', syncDraft);
+  function stopRec() {
+    S.recording = false; typeTok++; draft.classList.remove('caret'); capText.classList.remove('caret');
+    $('#recBtn').setAttribute('aria-pressed', 'false'); $('#recLbl').textContent = '重新录音';
+    $('#recDot').className = 'w-2 h-2 rounded-full bg-rose-400';
+    syncDraft();
+    if (S.state === 'listening') { setState('idle'); setCaption('你', '转写完成', 'muted'); capText.textContent = '确认转写内容后点击发送。'; }
+  }
+  $('#recBtn').addEventListener('click', () => {
+    if (S.recording) { stopRec(); return; }
+    stopAuto(); clearFlow(); cancelTyping(); if (S.paused) setPaused(false); if (!S.mic) setMic(true);
+    S.recording = true; draft.value = '';
+    $('#recBtn').setAttribute('aria-pressed', 'true'); $('#recLbl').textContent = '停止';
+    $('#recDot').className = 'w-2 h-2 rounded-full bg-rose-400 animate-pulse shadow-[0_0_8px_rgba(251,113,133,.9)]';
+    setState('listening'); setCaption('你', '录音中 · 转写预览', 'interim');
+    syncDraft();
+    typeText(ANSWER_DRAFT, [draft, capText], { speed: 80, pause: 420, tail: 58 }).then(done => { if (done && S.recording) stopRec(); });
+  });
+  draftSend.addEventListener('click', () => { sendAnswer(draft.value); draft.value = ''; $('#recLbl').textContent = '开始录音'; syncDraft(); });
+
+  /* ---------- camera (local preview only) ---------- */
+  let camStream = null;
+  async function setCam(on) {
+    const b = $('#camBtn');
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('.ic-on', b).classList.toggle('hidden', !on); $('.ic-off', b).classList.toggle('hidden', on);
+    $('#pip').classList.toggle('hidden', !on);
+    if (on) {
+      $('#camFallback').classList.remove('hidden'); $('#camFallbackTxt').textContent = '正在请求摄像头…';
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('unsupported');
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+        if ($('#camBtn').getAttribute('aria-pressed') !== 'true') { camStream.getTracks().forEach(tr => tr.stop()); camStream = null; return; }
+        $('#camVideo').srcObject = camStream; $('#camFallback').classList.add('hidden');
+      } catch (err) {
+        $('#camFallbackTxt').textContent = '未获得摄像头权限 · 演示占位';
+      }
+    } else if (camStream) {
+      camStream.getTracks().forEach(tr => tr.stop()); camStream = null; $('#camVideo').srcObject = null;
+    }
+  }
+  $('#camBtn').addEventListener('click', () => setCam($('#camBtn').getAttribute('aria-pressed') !== 'true'));
+  $('#pipClose').addEventListener('click', () => setCam(false));
+
+  /* ---------- sidebar ---------- */
+  const side = $('#side'), scrim = $('#sideScrim');
+  function selectTab(name) {
+    $$('.tab', side).forEach(t => t.setAttribute('aria-selected', t.dataset.tab === name ? 'true' : 'false'));
+    $$('[data-panel]', side).forEach(p => p.classList.toggle('hidden', p.dataset.panel !== name));
+  }
+  $$('.tab', side).forEach(t => t.addEventListener('click', () => selectTab(t.dataset.tab)));
+  function setCollapsed(c) { side.classList.toggle('is-collapsed', c); }
+  function openSide(o) { side.classList.toggle('is-open', o); scrim.classList.toggle('hidden', !o); }
+  $('#sideCollapse').addEventListener('click', () => { if (window.innerWidth >= 1024) setCollapsed(true); else openSide(false); });
+  $('#sideExpand').addEventListener('click', () => setCollapsed(false));
+  $$('.rail-btn').forEach(b => b.addEventListener('click', () => { selectTab(b.dataset.tab); setCollapsed(false); }));
+  $('#sideOpen').addEventListener('click', () => { setCollapsed(false); openSide(true); });
+  scrim.addEventListener('click', () => openSide(false));
+
+  const notes = $('#notes'); let noteT = 0;
+  function noteSaving() {
+    $('#noteStatus').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>保存中…';
+    clearTimeout(noteT);
+    noteT = setTimeout(() => { $('#noteStatus').textContent = '已保存 · 仅本机'; }, 650);
+  }
+  notes.addEventListener('input', noteSaving);
+  function appendNote(line) { notes.value = notes.value.replace(/\s*$/, '') + '\n' + line; noteSaving(); }
+  $$('.note-chip').forEach(b => b.addEventListener('click', () => { appendNote(b.dataset.insert); notes.focus(); notes.setSelectionRange(notes.value.length, notes.value.length); }));
+  $$('.quote-btn').forEach(b => b.addEventListener('click', () => {
+    appendNote('· 引用：' + b.parentElement.querySelector('p').textContent);
+    toast('已引用到笔记');
+  }));
+
+  /* ---------- keyboard ---------- */
+  document.addEventListener('keydown', e => {
+    const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+    if (e.key === 'Escape') { closeEnd(); openSide(false); return; }
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (['1', '2', '3', '4'].includes(e.key)) { stopAuto(); if (S.paused) setPaused(false); GO[ORDER[+e.key - 1]](); }
+    else if (e.key.toLowerCase() === 'm') { $('#micBtn').click(); }
+  });
+
+  /* ---------- boot: interviewer asks the question ---------- */
+  setCaption('沈言', '准备提问', 'muted'); capText.textContent = '…';
+  setTimeout(() => goSpeaking(QUESTION, $('#qBubble'), true), reduceMotion ? 0 : 700);
+})();
+</script>
+</body>
+</html>
