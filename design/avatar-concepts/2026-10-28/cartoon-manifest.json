@@ -1,0 +1,40 @@
+{
+  "date": "2026-10-28",
+  "direction": "Original stylized Chinese cartoon interviewers with a fixed illustration idle loop",
+  "method": "built-in image_gen",
+  "transparent_background": true,
+  "assetType": "RGBA illustrations with CSS motion, not real-time 3D meshes or speech-synchronized animation",
+  "characters": [
+    {
+      "id": "lin",
+      "name": "林知",
+      "prompt": "Use case: stylized-concept.\nCreate ONE original, strongly CARTOON 3D-rendered Chinese adult virtual interviewer. This is a colorful premium animated movie character / cute designer clay character, absolutely NOT a photograph, NOT a realistic human render, NOT a realistic game character. Push the stylization much further: a large rounded head, tiny soft nose, large glossy espresso almond eyes, smooth simple cheek planes with soft blush, a small closed-mouth smile. Head is ONE THIRD of total standing body height. Shorter elegant torso and simplified small natural hands, cohesive smooth professionally sculpted anatomy. Soft matte pastel materials without fabric weave or skin pores. Hair is sculpted into a few broad beautiful flowing graphic locks, absolutely no realistic individual hair strands. Sophisticated, cute, clean and friendly Chinese AI companion aesthetic. Clearly a young adult professional, not a child or baby, not a robot.\nOne image, one character, frontal view eye-level looking at viewer. Portrait format 1024x1536. Half body seated pose, from top of hair down to upper thighs, both shoulders and elbows fully inside the frame with generous margin, forearms resting gently together in lap, refined small hands. Head occupies upper 40% of figure. Relaxed shoulders, mild happy closed-lip smile, symmetrical gentle pose. Diffused softbox 3D studio lighting, clean broad soft highlights, beautiful simplified smooth geometry and no seams.\nGenuinely TRANSPARENT background, preserve alpha around the entire figure. No ground, no backdrop, no rectangle, no scenery, no chair, no furniture, no text, no branding, no labels, no watermark, no border. This must instantly read as a CARTOON ILLUSTRATION, not a person photographed with a beauty filter.\nCharacter: an attractive Chinese woman adult age 28, short rounded glossy espresso bob with side swept cartoon bangs ending near chin, soft heart face, tiny ivory ear studs. Cream cropped rounded-lapel blazer over a sage green simple knit top and matching pale sage skirt. Lovable warm attentive expression. Original design.",
+      "path": "frontend/public/avatars/cartoon-v1/lin.png"
+    },
+    {
+      "id": "shen",
+      "name": "沈言",
+      "prompt": "Use case: stylized-concept.\nCreate ONE original, strongly CARTOON 3D-rendered Chinese adult virtual interviewer. This is a colorful premium animated movie character / cute designer clay character, absolutely NOT a photograph, NOT a realistic human render, NOT a realistic game character. Push the stylization much further: a large rounded head, tiny soft nose, large glossy espresso almond eyes, smooth simple cheek planes with soft blush, a small closed-mouth smile. Head is ONE THIRD of total standing body height. Shorter elegant torso and simplified small natural hands, cohesive smooth professionally sculpted anatomy. Soft matte pastel materials without fabric weave or skin pores. Hair is sculpted into a few broad beautiful flowing graphic locks, absolutely no realistic individual hair strands. Sophisticated, cute, clean and friendly Chinese AI companion aesthetic. Clearly a young adult professional, not a child or baby, not a robot.\nOne image, one character, frontal view eye-level looking at viewer. Portrait format 1024x1536. Half body seated pose, from top of hair down to upper thighs, both shoulders and elbows fully inside the frame with generous margin, forearms resting gently together in lap, refined small hands. Head occupies upper 40% of figure. Relaxed shoulders, mild happy closed-lip smile, symmetrical gentle pose. Diffused softbox 3D studio lighting, clean broad soft highlights, beautiful simplified smooth geometry and no seams.\nGenuinely TRANSPARENT background, preserve alpha around the entire figure. No ground, no backdrop, no rectangle, no scenery, no chair, no furniture, no text, no branding, no labels, no watermark, no border. This must instantly read as a CARTOON ILLUSTRATION, not a person photographed with a beauty filter.\nCharacter: a handsome Chinese man adult age 30, short dark charcoal hair in broad smooth sculpted swept quiff locks, friendly slightly angular face, fuller eyebrows, clean shaven. A matte dusty medium blue overshirt with rolled sleeves over cream top, muted blue trousers. Relaxed broad shoulders, warm confident smile, clear adult masculine silhouette. Original design.",
+      "path": "frontend/public/avatars/cartoon-v1/shen.png"
+    },
+    {
+      "id": "lu",
+      "name": "陆遥",
+      "prompt": "Use case: stylized-concept.\nCreate ONE original, strongly CARTOON 3D-rendered Chinese adult virtual interviewer. This is a colorful premium animated movie character / cute designer clay character, absolutely NOT a photograph, NOT a realistic human render, NOT a realistic game character. Push the stylization much further: a large rounded head, tiny soft nose, large glossy espresso almond eyes, smooth simple cheek planes with soft blush, a small closed-mouth smile. Head is ONE THIRD of total standing body height. Shorter elegant torso and simplified small natural hands, cohesive smooth professionally sculpted anatomy. Soft matte pastel materials without fabric weave or skin pores. Hair is sculpted into a few broad beautiful flowing graphic locks, absolutely no realistic individual hair strands. Sophisticated, cute, clean and friendly Chinese AI companion aesthetic. Clearly a young adult professional, not a child or baby, not a robot.\nOne image, one character, frontal view eye-level looking at viewer. Portrait format 1024x1536. Half body seated pose, from top of hair down to upper thighs, both shoulders and elbows fully inside the frame with generous margin, forearms resting gently together in lap, refined small hands. Head occupies upper 40% of figure. Relaxed shoulders, mild happy closed-lip smile, symmetrical gentle pose. Diffused softbox 3D studio lighting, clean broad soft highlights, beautiful simplified smooth geometry and no seams.\nGenuinely TRANSPARENT background, preserve alpha around the entire figure. No ground, no backdrop, no rectangle, no scenery, no chair, no furniture, no text, no branding, no labels, no watermark, no border. This must instantly read as a CARTOON ILLUSTRATION, not a person photographed with a beauty filter.\nCharacter: an attractive Chinese woman adult age 31, long glossy dark chestnut hair in a few large flowing softly waved sculpted locks past both shoulders, elegant oval face, tiny pale gold ear studs. Matte pale lilac tailored jacket over ivory simple blouse and muted lilac skirt. Calm confident yet kind friendly expression. Original design.",
+      "path": "frontend/public/avatars/cartoon-v1/lu.png"
+    }
+  ],
+  "motion": {
+    "durationSeconds": 6,
+    "behavior": "fixed small whole-illustration sway and scale",
+    "audioDriven": false,
+    "faceAnimation": false,
+    "offscreenPaused": true,
+    "systemReducedMotion": true,
+    "manualPause": true
+  },
+  "previousWork": {
+    "realisticHeadReconstruction": "paused at user's direction; preserve references and fitted head prototypes",
+    "legacyGlbAvatars": "preserved with original attribution; no longer imported by the current Avatar component"
+  }
+}

@@ -1,0 +1,6 @@
+/* 兼容保留文件：核心双引擎舞台样式已迁移至 src/avatar/avatar.css */
+.av-companion {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}

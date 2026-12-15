@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>面试间 · 二面 方案取舍 · 澄镜 ChengJing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  if (window.tailwind) tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'system-ui', 'sans-serif']
+        },
+        colors: {
+          brand: { 50: '#EEF2FF', 100: '#E0E7FF', 200: '#C7D2FE', 300: '#A5B4FC', 400: '#818CF8', 500: '#6366F1', 600: '#4F46E5', 700: '#4338CA', 800: '#3730A3', 900: '#312E81' },
+          ink: { 900: '#0F172A', 800: '#1E293B', 700: '#334155', 600: '#475569', 500: '#64748B', 400: '#94A3B8', 300: '#CBD5E1' },
+          line: '#E7E9F0',
+          canvas: '#F7F8FA'
+        },
+        boxShadow: {
+          card: '0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.05)',
+          lift: '0 1px 2px rgba(16,24,40,.04), 0 12px 32px -12px rgba(79,70,229,.22)',
+          pop: '0 24px 64px -16px rgba(15,23,42,.30), 0 2px 6px rgba(15,23,42,.06)',
+          brand: '0 8px 20px -8px rgba(79,70,229,.65), inset 0 1px 0 rgba(255,255,255,.18)'
+        }
+      }
+    }
+  };
+</script>
+<style>
+  html, body { max-width: 100%; overflow-x: hidden; }
+  body { font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; }
+  .num { font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #E2E5EC transparent; }
+  .scrollbar-thin::-webkit-scrollbar { width: 6px; } .scrollbar-thin::-webkit-scrollbar-thumb { background: #E2E5EC; border-radius: 6px; }
+
+  /* Stage */
+  .stage { background: radial-gradient(90% 75% at 50% 40%, #211C55 0%, #131034 46%, #0A0920 100%); transition: box-shadow .3s ease; box-shadow: 0 0 0 1px rgba(255,255,255,.04), 0 24px 60px -28px rgba(30,27,75,.7); }
+  .stage::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); background-size: 36px 36px; -webkit-mask-image: radial-gradient(ellipse at 50% 45%, #000 0%, transparent 70%); mask-image: radial-gradient(ellipse at 50% 45%, #000 0%, transparent 70%); }
+  .stage[data-state="speaking"] { box-shadow: 0 0 0 1px rgba(129,140,248,.35), 0 24px 70px -24px rgba(99,102,241,.75); }
+  .stage[data-state="listening"] { box-shadow: 0 0 0 1px rgba(34,211,238,.32), 0 24px 70px -24px rgba(6,182,212,.6); }
+  .stage[data-state="thinking"] { box-shadow: 0 0 0 1px rgba(192,132,252,.32), 0 24px 70px -24px rgba(168,85,247,.6); }
+  .glass { background: rgba(255,255,255,.07); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
+  .seg-dark button[aria-pressed="true"] { background: rgba(255,255,255,.92); color: #0F172A; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .seg-dark button.auto-on { color: #C7D2FE; box-shadow: inset 0 0 0 1px rgba(165,180,252,.45); background: rgba(99,102,241,.22); }
+  #orb { transition: opacity .3s ease, filter .3s ease; }
+  .is-paused #orb { opacity: .45; filter: saturate(.3); }
+
+  /* Segmented light */
+  .seg button[aria-pressed="true"] { background: #fff; color: #0F172A; box-shadow: 0 1px 2px rgba(16,24,40,.08), 0 0 0 1px rgba(16,24,40,.04); }
+
+  /* Chat */
+  .ai-avatar { background: radial-gradient(circle at 35% 30%, #fff 0%, rgba(255,255,255,0) 30%), radial-gradient(circle at 60% 70%, #7C3AED 0%, rgba(124,58,237,0) 60%), radial-gradient(circle at 45% 45%, #6366F1, #312E81); box-shadow: inset 0 -3px 6px rgba(30,27,75,.4); }
+  .caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -3px; background: currentColor; border-radius: 1px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .msg-in { animation: msgIn .25s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes msgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .collapsible { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .25s ease; }
+  .collapsible.closed { grid-template-rows: 0fr; }
+  .collapsible > div { overflow: hidden; min-height: 0; }
+  .live-dot::after { content: ""; position: absolute; inset: -3px; border-radius: 9999px; background: currentColor; opacity: .35; animation: ping 1.8s cubic-bezier(0,0,.2,1) infinite; }
+  @keyframes ping { 75%,100% { transform: scale(2.2); opacity: 0; } }
+  .meter span { transition: height 60ms linear, background-color .2s; }
+
+  /* Side panel collapse at xl */
+  @media (min-width: 1280px) {
+    .side-collapsed { grid-template-columns: minmax(0,1fr) 440px !important; }
+    .side-collapsed #side { display: none; }
+  }
+  .tab[aria-selected="true"] { color: #0F172A; }
+  .tab[aria-selected="true"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: 2px; background: #4F46E5; }
+  .switch[aria-checked="true"] { background: #4F46E5; }
+  .switch[aria-checked="true"] span { transform: translateX(14px); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body class="bg-canvas text-ink-900 font-sans antialiased lg:h-screen lg:overflow-hidden flex flex-col">
+
+<!-- ================= Top bar ================= -->
+<header class="shrink-0 bg-white border-b border-line relative z-30">
+  <div class="h-16 px-3 sm:px-5 flex items-center gap-3">
+    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 md:flex-none">
+      <a href="./home.html" class="group shrink-0 w-9 h-9 grid place-items-center rounded-xl hover:bg-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100" aria-label="返回工作台" title="返回工作台">
+        <svg class="w-7 h-7" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4F46E5"/><stop offset="1" stop-color="#7C3AED"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lgr)"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12.6 14.6a3.8 3.8 0 0 1 2.8-2.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+      </a>
+      <span class="hidden sm:block w-px h-6 bg-line"></span>
+      <div class="min-w-0 leading-tight">
+        <div class="text-[14px] font-semibold tracking-tight truncate">后端工程师 · 中级</div>
+        <div class="text-[11.5px] text-ink-400 truncate">沉浸面试 · 第 <span class="num">4</span>/<span class="num">6</span> 题</div>
+      </div>
+    </div>
+
+    <!-- Round stepper -->
+    <ol class="hidden md:flex flex-1 items-center justify-center gap-1.5 text-[13px] min-w-0" aria-label="面试轮次进度">
+      <li class="flex items-center gap-1.5 h-8 pl-1.5 pr-2.5 rounded-full text-ink-600">
+        <span class="w-5 h-5 rounded-full bg-emerald-500 text-white grid place-items-center"><i data-lucide="check" class="w-3 h-3" stroke-width="3"></i></span>一面<span class="hidden xl:inline text-ink-400">技术基础</span>
+      </li>
+      <li class="w-6 h-px bg-emerald-300" aria-hidden="true"></li>
+      <li class="flex items-center gap-1.5 h-8 pl-1.5 pr-3 rounded-full bg-brand-50 ring-1 ring-brand-200 text-brand-800 font-medium" aria-current="step">
+        <span class="num w-5 h-5 rounded-full bg-brand-600 text-white grid place-items-center text-[11px]">2</span>二面<span class="hidden xl:inline text-brand-700/80 font-normal">方案取舍</span>
+        <span class="ml-0.5 inline-flex items-center gap-1 text-[11px] text-brand-600"><span class="live-dot relative w-1.5 h-1.5 rounded-full bg-brand-500 text-brand-500"></span>进行中</span>
+      </li>
+      <li class="w-6 h-px bg-line" aria-hidden="true"></li>
+      <li class="flex items-center gap-1.5 h-8 pl-1.5 pr-2.5 rounded-full text-ink-400">
+        <span class="num w-5 h-5 rounded-full bg-slate-100 text-ink-500 grid place-items-center text-[11px] ring-1 ring-line">3</span>三面<span class="hidden xl:inline">动机成长</span>
+      </li>
+    </ol>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <a href="../index.html" class="hidden sm:inline-flex h-9 px-2.5 rounded-xl border border-line bg-slate-50/70 text-ink-500 hover:text-ink-900 hover:border-slate-300 items-center gap-1.5 text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100" title="返回澄镜 v2 样稿总览">
+        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i><span class="hidden 2xl:inline">总览</span>
+      </a>
+      <div class="h-9 pl-2.5 pr-3 rounded-xl bg-slate-50 border border-line flex items-center gap-2" title="已用时 / 总时长">
+        <svg class="w-4 h-4 -rotate-90 shrink-0" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="#E7E9F0" stroke-width="2.5"/><circle id="timerRing" cx="10" cy="10" r="8" fill="none" stroke="#4F46E5" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="50.27" stroke-dashoffset="28.8"/></svg>
+        <span class="num text-[13.5px] font-semibold text-ink-900" id="timer">12:48</span><span class="num text-[12.5px] text-ink-400 hidden sm:inline">/ 30:00</span>
+      </div>
+      <div id="conn" class="hidden lg:flex h-9 px-3 rounded-xl border border-line items-center gap-2 text-[12.5px] text-ink-600" title="阶跃 Step 实时语音">
+        <span class="live-dot relative w-1.5 h-1.5 rounded-full bg-emerald-500 text-emerald-500"></span>已连接<span class="num text-ink-400">186ms</span>
+      </div>
+      <button data-action="pause" class="h-9 w-9 lg:w-auto lg:px-3 rounded-xl border border-line bg-white text-ink-700 hover:border-slate-300 hover:text-ink-900 inline-flex items-center justify-center gap-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100" aria-label="暂停">
+        <span class="pause-ico"><i data-lucide="pause" class="w-4 h-4"></i></span><span class="play-ico hidden"><i data-lucide="play" class="w-4 h-4"></i></span><span class="pause-label hidden lg:inline">暂停</span>
+      </button>
+      <button data-action="end-all" class="h-9 px-3 rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-100 hover:bg-rose-100 inline-flex items-center gap-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-100">
+        <i data-lucide="log-out" class="w-4 h-4"></i><span>结束</span>
+      </button>
+    </div>
+  </div>
+  <!-- mobile stepper -->
+  <div class="md:hidden flex items-center gap-2 px-3 pb-2.5 text-[11.5px]">
+    <ol class="flex-1 min-w-0 flex items-center gap-1.5" aria-label="面试轮次进度">
+      <li class="flex-1 min-w-0"><div class="h-1 rounded-full bg-emerald-500"></div><div class="mt-1 text-ink-500 truncate">一面 ✓</div></li>
+      <li class="flex-1 min-w-0"><div class="h-1 rounded-full bg-slate-100 overflow-hidden"><div class="h-full w-1/2 bg-brand-600 rounded-full"></div></div><div class="mt-1 text-brand-700 font-medium truncate">二面 进行中</div></li>
+      <li class="flex-1 min-w-0"><div class="h-1 rounded-full bg-slate-100"></div><div class="mt-1 text-ink-400 truncate">三面</div></li>
+    </ol>
+    <a href="../index.html" class="sm:hidden shrink-0 inline-flex items-center gap-1 h-6 px-2 rounded-lg border border-line bg-slate-50 text-[11px] text-ink-500 hover:text-brand-600 transition-colors" title="返回样稿总览">
+      <i data-lucide="layout-grid" class="w-3 h-3"></i>总览
+    </a>
+  </div>
+</header>
+
+<!-- ================= Main ================= -->
+<main id="main" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_400px_320px] gap-4 p-3 sm:p-4 lg:p-5 pb-28 lg:pb-5">
+
+  <!-- ===== Stage column ===== -->
+  <section class="min-w-0 min-h-0 flex flex-col gap-4">
+    <div id="stage" data-state="idle" class="stage relative rounded-2xl overflow-hidden h-[400px] sm:h-[440px] lg:h-auto lg:flex-1 lg:min-h-[300px] isolate">
+      <canvas id="orb" class="absolute inset-0 w-full h-full" aria-hidden="true"></canvas>
+
+      <!-- top overlays -->
+      <div class="absolute inset-x-0 top-0 p-3 sm:p-4 flex flex-wrap items-start justify-between gap-2 z-10">
+        <div class="glass rounded-xl pl-2 pr-3 py-1.5 flex items-center gap-2.5 min-w-0">
+          <span class="ai-avatar w-8 h-8 rounded-full shrink-0"></span>
+          <div class="min-w-0 leading-tight">
+            <div class="text-[13.5px] font-semibold text-white">沈言</div>
+            <div class="text-[11.5px] text-white/60 truncate">二面 · 方案取舍 · 严谨</div>
+          </div>
+        </div>
+        <div class="glass seg-dark rounded-xl p-1 flex items-center gap-0.5 text-[12px] text-white/70" role="group" aria-label="面试官状态演示">
+          <button data-demo="auto" class="h-7 px-2 rounded-lg inline-flex items-center gap-1 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" title="自动循环演示全部状态"><i data-lucide="repeat" class="w-3.5 h-3.5"></i>自动</button>
+          <span class="w-px h-4 bg-white/15 mx-0.5"></span>
+          <button data-demo="idle" aria-pressed="false" class="h-7 px-2 rounded-lg hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">待机</button>
+          <button data-demo="speaking" aria-pressed="false" class="h-7 px-2 rounded-lg hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">说话</button>
+          <button data-demo="listening" aria-pressed="false" class="h-7 px-2 rounded-lg hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">聆听</button>
+          <button data-demo="thinking" aria-pressed="false" class="h-7 px-2 rounded-lg hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">思考</button>
+        </div>
+      </div>
+
+      <!-- bottom overlays -->
+      <div class="absolute inset-x-0 bottom-0 p-3 sm:p-4 flex flex-col items-center gap-2.5 z-10 pointer-events-none">
+        <p id="caption" class="max-w-[640px] w-full text-center text-[14px] sm:text-[15px] leading-relaxed text-white/90 min-h-[1.6em] px-2 transition-opacity duration-200" aria-live="polite"></p>
+        <div class="flex items-center gap-2 pointer-events-auto">
+          <div id="statePill" class="glass h-8 pl-2.5 pr-3 rounded-full flex items-center gap-2 text-[12.5px] text-white/85">
+            <span id="pillBars" class="flex items-end gap-[2px] h-3.5 w-[18px]" aria-hidden="true"><span class="w-[3px] rounded-full bg-current h-1"></span><span class="w-[3px] rounded-full bg-current h-1"></span><span class="w-[3px] rounded-full bg-current h-1"></span><span class="w-[3px] rounded-full bg-current h-1"></span></span>
+            <span id="pillText">沈言已就位</span>
+          </div>
+          <button id="ccBtn" aria-pressed="true" class="glass h-8 w-8 rounded-full grid place-items-center text-white/80 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" title="字幕开关" aria-label="字幕开关"><i data-lucide="captions" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+
+      <!-- camera preview -->
+      <div id="camBox" class="hidden absolute right-3 sm:right-4 bottom-[88px] sm:bottom-4 z-20 w-[132px] sm:w-[176px] rounded-xl overflow-hidden ring-1 ring-white/15 shadow-pop bg-slate-900">
+        <div class="relative aspect-[4/3]">
+          <video id="camVideo" class="absolute inset-0 w-full h-full object-cover -scale-x-100" autoplay muted playsinline></video>
+          <div id="camPlaceholder" class="absolute inset-0 grid place-items-center bg-gradient-to-br from-slate-700 to-slate-900">
+            <svg viewBox="0 0 64 48" class="w-14 h-11 text-white/25" aria-hidden="true"><circle cx="32" cy="18" r="9" fill="currentColor"/><path d="M14 46c2-10 9-15 18-15s16 5 18 15z" fill="currentColor"/></svg>
+          </div>
+          <span class="absolute top-1.5 left-1.5 h-5 px-1.5 rounded-md bg-black/45 text-[10.5px] text-white/85 inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>本机</span>
+        </div>
+        <div class="px-2 py-1.5 bg-black/55 text-[10.5px] leading-snug text-white/75 flex items-start gap-1"><i data-lucide="shield-check" class="w-3 h-3 mt-px shrink-0 text-emerald-300"></i><span>仅本机预览，不上传、不评分</span></div>
+      </div>
+
+      <!-- paused overlay -->
+      <div id="pausedLayer" class="hidden absolute inset-0 z-30 bg-[#0A0920]/55 backdrop-blur-[3px] grid place-items-center text-center px-6">
+        <div>
+          <div class="mx-auto w-12 h-12 rounded-2xl glass grid place-items-center text-white"><i data-lucide="pause" class="w-5 h-5"></i></div>
+          <p class="mt-3 text-white font-medium">面试已暂停</p>
+          <p class="mt-1 text-[13px] text-white/60">计时已停止，沈言会在这里等你。</p>
+          <button data-action="pause" class="mt-4 h-9 px-4 rounded-xl bg-white text-ink-900 text-[13px] font-medium hover:bg-brand-50 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40 inline-flex items-center gap-1.5"><i data-lucide="play" class="w-4 h-4"></i>继续面试</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Question card -->
+    <article class="shrink-0 rounded-2xl bg-white border border-line shadow-card">
+      <button id="qToggle" class="w-full flex items-center gap-3 px-4 sm:px-5 h-12 text-left rounded-2xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100" aria-expanded="true" aria-controls="qBody">
+        <span class="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-brand-700"><i data-lucide="file-question" class="w-4 h-4"></i>当前题目</span>
+        <span class="num text-[12px] text-ink-400">第 4 / 6 题</span>
+        <span class="hidden sm:flex items-center gap-1.5 ml-1">
+          <span class="h-5 px-1.5 rounded bg-slate-50 border border-line text-[11px] text-ink-600 inline-flex items-center">问题拆解</span>
+          <span class="h-5 px-1.5 rounded bg-slate-50 border border-line text-[11px] text-ink-600 inline-flex items-center">技术深度</span>
+        </span>
+        <i data-lucide="chevron-down" id="qChevron" class="w-4 h-4 ml-auto text-ink-400 transition-transform duration-200 rotate-180"></i>
+      </button>
+      <div id="qBody" class="collapsible">
+        <div>
+          <div class="px-4 sm:px-5 pb-4 max-h-[38vh] lg:max-h-[30vh] overflow-y-auto scrollbar-thin">
+            <p class="text-[14.5px] leading-[1.75] text-ink-800">你在简历里提到把商品列表接口 P99 从 <span class="num font-medium">800ms</span> 降到 <span class="num font-medium">120ms</span>。当时你是怎么定位到瓶颈在多表关联查询上的？有没有考虑过其他方案？</p>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <span class="sm:hidden h-6 px-2 rounded-md bg-slate-50 border border-line text-[11.5px] text-ink-600 inline-flex items-center">问题拆解</span>
+              <span class="sm:hidden h-6 px-2 rounded-md bg-slate-50 border border-line text-[11.5px] text-ink-600 inline-flex items-center">技术深度</span>
+              <span class="text-[12px] text-ink-400">建议用时 <span class="num">3–4</span> 分钟 · 可能追问 <span class="num">2</span> 层</span>
+              <div class="ml-auto flex items-center gap-2">
+                <div id="hintSteps" class="hidden sm:flex items-center gap-1 text-[11px]" aria-hidden="true">
+                  <span data-step="1" class="h-5 px-1.5 rounded inline-flex items-center bg-slate-50 text-ink-400 border border-line transition-colors">方向</span>
+                  <span data-step="2" class="h-5 px-1.5 rounded inline-flex items-center bg-slate-50 text-ink-400 border border-line transition-colors">结构</span>
+                  <span data-step="3" class="h-5 px-1.5 rounded inline-flex items-center bg-slate-50 text-ink-400 border border-line transition-colors">示例</span>
+                </div>
+                <button id="hintBtn" class="h-8 px-3 rounded-lg border border-line bg-white text-[12.5px] font-medium text-ink-700 hover:border-amber-200 hover:bg-amber-50 hover:text-amber-800 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-100">
+                  <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i><span id="hintBtnText">需要提示</span>
+                </button>
+              </div>
+            </div>
+            <div id="hints" class="space-y-2 mt-0"></div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- ===== Conversation column ===== -->
+  <section class="min-w-0 min-h-0 h-[600px] lg:h-auto rounded-2xl bg-white border border-line shadow-card flex flex-col">
+    <div class="shrink-0 px-4 pt-3.5 pb-3 border-b border-line">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-[14px] font-semibold tracking-tight flex items-center gap-2">实时字幕
+          <span class="inline-flex items-center gap-1 text-[11px] font-normal text-emerald-600"><span class="live-dot relative w-1.5 h-1.5 rounded-full bg-emerald-500 text-emerald-500"></span>同步中</span>
+        </h2>
+        <span class="text-[11.5px] text-ink-400">仅保存在本机</span>
+      </div>
+      <div class="seg mt-3 grid grid-cols-3 p-1 rounded-xl bg-slate-100/80 text-[12.5px] text-ink-500" role="group" aria-label="作答方式">
+        <button data-mode="live" aria-pressed="true" class="h-8 rounded-lg inline-flex items-center justify-center gap-1.5 hover:text-ink-900 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"><i data-lucide="audio-lines" class="w-3.5 h-3.5"></i>实时语音</button>
+        <button data-mode="stt" aria-pressed="false" class="h-8 rounded-lg inline-flex items-center justify-center gap-1.5 hover:text-ink-900 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"><i data-lucide="speech" class="w-3.5 h-3.5"></i>语音转写</button>
+        <button data-mode="text" aria-pressed="false" class="h-8 rounded-lg inline-flex items-center justify-center gap-1.5 hover:text-ink-900 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"><i data-lucide="keyboard" class="w-3.5 h-3.5"></i>文字</button>
+      </div>
+    </div>
+
+    <div id="chat" class="flex-1 min-h-0 overflow-y-auto scrollbar-thin px-4 py-4 space-y-4" aria-live="polite">
+      <button id="earlierBtn" class="mx-auto flex items-center gap-1.5 h-7 px-3 rounded-full bg-slate-50 border border-line text-[11.5px] text-ink-500 hover:text-ink-900 hover:border-slate-300 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+        <i data-lucide="chevrons-up" class="w-3.5 h-3.5"></i><span>查看更早的对话（开场与第 1–2 题）</span>
+      </button>
+      <div id="earlier" class="hidden space-y-4">
+        <div class="flex gap-2.5 items-start">
+          <span class="ai-avatar w-7 h-7 rounded-full shrink-0"></span>
+          <div class="min-w-0 max-w-[88%]">
+            <div class="flex items-center gap-2 text-[11.5px] text-ink-400 mb-1"><span class="font-medium text-ink-700">沈言</span><span class="num">14:21</span></div>
+            <div class="rounded-2xl rounded-tl-md bg-slate-50 border border-line px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink-800">我们进入二面。这一轮我更关注你在方案之间是怎么做取舍的，回答时可以先给结论，再讲依据。</div>
+          </div>
+        </div>
+        <div class="flex gap-2.5 items-start flex-row-reverse">
+          <span class="w-7 h-7 rounded-full shrink-0 bg-brand-100 text-brand-700 grid place-items-center text-[12px] font-semibold">林</span>
+          <div class="min-w-0 max-w-[88%] flex flex-col items-end">
+            <div class="flex items-center gap-2 text-[11.5px] text-ink-400 mb-1"><span class="num">14:22</span><span class="font-medium text-ink-700">你</span></div>
+            <div class="rounded-2xl rounded-tr-md bg-gradient-to-br from-brand-600 to-violet-600 text-white px-3.5 py-2.5 text-[13.5px] leading-relaxed">好的。我想从商品服务的性能优化讲起，这是我参与最深的一段经历。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 text-[11px] text-ink-400"><span class="flex-1 h-px bg-line"></span><span>第 <span class="num">3</span> 题 · 已作答</span><span class="flex-1 h-px bg-line"></span></div>
+      <div class="flex gap-2.5 items-start">
+        <span class="ai-avatar w-7 h-7 rounded-full shrink-0"></span>
+        <div class="min-w-0 max-w-[88%]">
+          <div class="flex items-center gap-2 text-[11.5px] text-ink-400 mb-1"><span class="font-medium text-ink-700">沈言</span><span class="num">14:29</span></div>
+          <div class="rounded-2xl rounded-tl-md bg-slate-50 border border-line px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink-800">商品服务在大促期间，你觉得最大的问题是什么？</div>
+        </div>
+      </div>
+      <div class="flex gap-2.5 items-start flex-row-reverse">
+        <span class="w-7 h-7 rounded-full shrink-0 bg-brand-100 text-brand-700 grid place-items-center text-[12px] font-semibold">林</span>
+        <div class="min-w-0 max-w-[88%] flex flex-col items-end">
+          <div class="flex items-center gap-2 text-[11.5px] text-ink-400 mb-1"><span class="num">14:30</span><span class="font-medium text-ink-700">你</span></div>
+          <div class="rounded-2xl rounded-tr-md bg-gradient-to-br from-brand-600 to-violet-600 text-white px-3.5 py-2.5 text-[13.5px] leading-relaxed">主要是商品列表接口。高峰期 P99 最差到 800ms 左右，直接影响首页和搜索页的转化。</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 text-[11px] text-ink-400"><span class="flex-1 h-px bg-line"></span><span>第 <span class="num">4</span> 题 · 方案取舍</span><span class="flex-1 h-px bg-line"></span></div>
+      <div id="dynamic" class="space-y-4"></div>
+    </div>
+
+    <!-- Composer -->
+    <div class="shrink-0 border-t border-line p-3">
+      <!-- live voice -->
+      <div data-pane="live" class="rounded-xl bg-slate-50 border border-line px-3.5 py-3 flex items-center gap-3">
+        <div id="liveWave" class="flex items-center gap-[3px] h-7 w-[92px] shrink-0" aria-hidden="true"></div>
+        <div class="min-w-0 text-[12.5px] leading-snug">
+          <div id="liveTitle" class="font-medium text-ink-800">实时语音已开启</div>
+          <div class="text-ink-400 truncate">直接开口作答，停顿约 1.5 秒后沈言接话</div>
+        </div>
+      </div>
+      <!-- speech to text -->
+      <div data-pane="stt" class="hidden">
+        <div id="sttIdle" class="flex items-center gap-3">
+          <button id="holdBtn" class="select-none touch-none shrink-0 h-11 px-4 rounded-xl bg-ink-900 text-white text-[13px] font-medium inline-flex items-center gap-2 hover:bg-slate-800 active:scale-[.98] transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-300"><i data-lucide="mic" class="w-4 h-4"></i><span id="holdText">按住说话</span></button>
+          <p class="text-[12px] text-ink-400 leading-snug min-w-0">松开后转写为文字，确认无误再发送；也可按住 <kbd class="num text-[10.5px] border border-line rounded px-1 bg-white">空格</kbd></p>
+        </div>
+        <div id="sttDraft" class="hidden">
+          <textarea id="sttText" rows="3" class="w-full resize-none rounded-xl border border-line bg-white px-3 py-2.5 text-[13.5px] leading-relaxed outline-none focus:border-brand-300 focus:ring-4 focus:ring-brand-100 transition-shadow"></textarea>
+          <div class="mt-2 flex items-center justify-between">
+            <button id="sttRedo" class="text-[12.5px] text-ink-500 hover:text-ink-900 inline-flex items-center gap-1 rounded focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>重录</button>
+            <button id="sttSend" class="h-9 px-3.5 rounded-lg bg-brand-600 text-white text-[13px] font-medium hover:bg-brand-700 inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-200"><i data-lucide="send" class="w-3.5 h-3.5"></i>发送</button>
+          </div>
+        </div>
+      </div>
+      <!-- text -->
+      <div data-pane="text" class="hidden">
+        <div class="rounded-xl border border-line bg-white focus-within:border-brand-300 focus-within:ring-4 focus-within:ring-brand-100 transition-shadow">
+          <textarea id="textInput" rows="2" maxlength="800" placeholder="输入你的回答…（Enter 发送，Shift+Enter 换行）" class="block w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-[13.5px] leading-relaxed outline-none placeholder:text-ink-400 max-h-40"></textarea>
+          <div class="flex items-center justify-between px-2.5 pb-2.5">
+            <span class="text-[11.5px] text-ink-400 num pl-1" id="textCount">0 / 800</span>
+            <button id="textSend" disabled class="h-8 px-3 rounded-lg bg-brand-600 text-white text-[12.5px] font-medium hover:bg-brand-700 disabled:bg-slate-200 disabled:text-ink-400 disabled:cursor-not-allowed inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-200"><i data-lucide="send" class="w-3.5 h-3.5"></i>发送</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Side panel ===== -->
+  <div id="sideScrim" class="xl:hidden fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-[2px] opacity-0 pointer-events-none transition-opacity duration-200"></div>
+  <aside id="side" class="fixed xl:static inset-y-0 right-0 z-50 w-[340px] max-w-[88vw] xl:w-auto xl:max-w-none translate-x-full xl:translate-x-0 transition-transform duration-300 ease-out min-h-0 bg-white xl:rounded-2xl border-l xl:border border-line xl:shadow-card flex flex-col" aria-label="本轮辅助信息">
+    <div class="shrink-0 flex items-center justify-between pl-2 pr-2 h-12 border-b border-line">
+      <div class="flex items-center h-full text-[13px] text-ink-400" role="tablist">
+        <button role="tab" data-tab="points" aria-selected="true" class="tab relative h-full px-2.5 hover:text-ink-900 transition-colors focus-visible:outline-none focus-visible:text-brand-700">考察要点</button>
+        <button role="tab" data-tab="notes" aria-selected="false" class="tab relative h-full px-2.5 hover:text-ink-900 transition-colors focus-visible:outline-none focus-visible:text-brand-700">我的笔记</button>
+        <button role="tab" data-tab="resume" aria-selected="false" class="tab relative h-full px-2.5 hover:text-ink-900 transition-colors focus-visible:outline-none focus-visible:text-brand-700">简历引用</button>
+      </div>
+      <button data-action="side" class="w-8 h-8 grid place-items-center rounded-lg text-ink-400 hover:text-ink-900 hover:bg-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100" aria-label="收起侧栏" title="收起侧栏"><i data-lucide="panel-right-close" class="w-4 h-4"></i></button>
+    </div>
+
+    <div class="flex-1 min-h-0 overflow-y-auto scrollbar-thin">
+      <!-- points -->
+      <div data-tabpane="points" class="p-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-[13px] font-semibold">二面 · 方案取舍</h3>
+          <span class="num text-[11.5px] text-ink-400">已覆盖 1 / 4</span>
+        </div>
+        <div class="mt-2 h-1 rounded-full bg-slate-100 overflow-hidden"><div class="h-full w-1/4 bg-brand-500 rounded-full"></div></div>
+        <ul class="mt-4 space-y-1">
+          <li class="flex gap-2.5 rounded-lg p-2 -mx-2 hover:bg-slate-50 transition-colors">
+            <span class="mt-0.5 w-4 h-4 shrink-0 rounded-full bg-emerald-500 text-white grid place-items-center"><i data-lucide="check" class="w-2.5 h-2.5" stroke-width="3.5"></i></span>
+            <div class="min-w-0"><p class="text-[13px] text-ink-800">说清楚瓶颈定位的证据链</p><p class="text-[11.5px] text-ink-400 mt-0.5">监控 → 链路追踪 → 慢查询 → EXPLAIN</p></div>
+          </li>
+          <li class="flex gap-2.5 rounded-lg p-2 -mx-2 bg-brand-50/60 ring-1 ring-brand-100">
+            <span class="mt-0.5 w-4 h-4 shrink-0 rounded-full border-2 border-brand-500 grid place-items-center"><span class="w-1.5 h-1.5 rounded-full bg-brand-500"></span></span>
+            <div class="min-w-0"><p class="text-[13px] text-ink-900 font-medium">至少对比两种备选方案</p><p class="text-[11.5px] text-brand-700/80 mt-0.5">当前题目正在考察</p></div>
+          </li>
+          <li class="flex gap-2.5 rounded-lg p-2 -mx-2 hover:bg-slate-50 transition-colors">
+            <span class="mt-0.5 w-4 h-4 shrink-0 rounded-full border-2 border-slate-200"></span>
+            <div class="min-w-0"><p class="text-[13px] text-ink-600">取舍依据结合业务约束</p><p class="text-[11.5px] text-ink-400 mt-0.5">一致性、成本、上线风险、团队熟悉度</p></div>
+          </li>
+          <li class="flex gap-2.5 rounded-lg p-2 -mx-2 hover:bg-slate-50 transition-colors">
+            <span class="mt-0.5 w-4 h-4 shrink-0 rounded-full border-2 border-slate-200"></span>
+            <div class="min-w-0"><p class="text-[13px] text-ink-600">结果可量化、可验证</p><p class="text-[11.5px] text-ink-400 mt-0.5">压测口径、观测周期、是否有回退</p></div>
+          </li>
+        </ul>
+        <div class="mt-4 rounded-xl border border-line p-3">
+          <div class="text-[11.5px] font-medium text-ink-500">本轮评分权重</div>
+          <div class="mt-2 flex h-2 rounded-full overflow-hidden gap-px">
+            <span class="w-[30%] bg-brand-600"></span><span class="w-[30%] bg-violet-500"></span><span class="w-[20%] bg-sky-400"></span><span class="w-[20%] bg-emerald-400"></span>
+          </div>
+          <div class="mt-2 grid grid-cols-2 gap-y-1 text-[11.5px] text-ink-600">
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-brand-600"></span>问题拆解 <span class="num text-ink-400">30%</span></span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-violet-500"></span>技术深度 <span class="num text-ink-400">30%</span></span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-sky-400"></span>表达结构 <span class="num text-ink-400">20%</span></span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-emerald-400"></span>沟通互动 <span class="num text-ink-400">20%</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- notes -->
+      <div data-tabpane="notes" class="hidden p-4 h-full flex-col">
+        <textarea id="notes" class="w-full min-h-[220px] flex-1 resize-none rounded-xl border border-line bg-slate-50/60 px-3 py-2.5 text-[13px] leading-relaxed outline-none placeholder:text-ink-400 focus:bg-white focus:border-brand-300 focus:ring-4 focus:ring-brand-100 transition-all" placeholder="记下想补充的点，例如：&#10;· 缓存方案没展开讲一致性&#10;· 补充压测口径：单机 QPS 2,000"></textarea>
+        <div class="mt-2 flex items-center justify-between text-[11.5px] text-ink-400">
+          <span id="notesState" class="inline-flex items-center gap-1"><i data-lucide="lock" class="w-3 h-3"></i>仅保存在本机</span>
+          <span>面试结束后出现在复盘中</span>
+        </div>
+      </div>
+
+      <!-- resume -->
+      <div data-tabpane="resume" class="hidden p-4 space-y-3">
+        <p class="text-[11.5px] text-ink-400">沈言本轮可能引用的简历要点</p>
+        <figure class="rounded-xl border border-brand-200 bg-brand-50/40 p-3.5 ring-4 ring-brand-50">
+          <div class="flex items-center justify-between text-[11px]"><span class="inline-flex items-center gap-1 text-brand-700 font-medium"><i data-lucide="quote" class="w-3 h-3"></i>正在被追问</span><span class="text-ink-400">项目经历 · 1</span></div>
+          <blockquote class="mt-2 text-[13px] leading-relaxed text-ink-800">主导商品列表接口性能优化，<mark class="bg-brand-100/80 text-brand-800 rounded px-0.5">P99 从 <span class="num">800ms</span> 降至 <span class="num">120ms</span></mark>，大促峰值 QPS 提升 <span class="num">3.2</span> 倍。</blockquote>
+          <figcaption class="mt-2 text-[11.5px] text-ink-400">某电商平台 · 商品服务 · <span class="num">2023.03 – 2024.06</span></figcaption>
+        </figure>
+        <figure class="rounded-xl border border-line p-3.5 hover:border-slate-300 transition-colors">
+          <div class="flex items-center justify-between text-[11px]"><span class="text-ink-500 font-medium">可能延伸</span><span class="text-ink-400">项目经历 · 2</span></div>
+          <blockquote class="mt-2 text-[13px] leading-relaxed text-ink-700">设计商品-库存-价格冗余同步方案，基于 binlog 订阅，日均同步 <span class="num">2,000</span> 万条。</blockquote>
+        </figure>
+        <figure class="rounded-xl border border-line p-3.5 hover:border-slate-300 transition-colors">
+          <div class="flex items-center justify-between text-[11px]"><span class="text-ink-500 font-medium">可能延伸</span><span class="text-ink-400">技能</span></div>
+          <blockquote class="mt-2 text-[13px] leading-relaxed text-ink-700">推动慢查询治理，月度慢查询数下降 <span class="num">87%</span>。</blockquote>
+        </figure>
+        <div class="rounded-xl bg-amber-50/70 border border-amber-100 px-3.5 py-3 text-[12px] text-amber-800 leading-relaxed flex gap-2">
+          <i data-lucide="triangle-alert" class="w-3.5 h-3.5 mt-0.5 shrink-0"></i><span>上次练习中「个人承担的关键动作」讲得偏弱，建议这次明确说出「我做了什么」。</span>
+        </div>
+      </div>
+    </div>
+    <div class="shrink-0 px-4 py-2.5 border-t border-line flex items-center justify-between text-[11.5px] text-ink-400">
+      <span class="inline-flex items-center gap-1"><i data-lucide="lock" class="w-3 h-3"></i>数据仅存本机</span>
+      <a href="../index.html" class="inline-flex items-center gap-1 text-ink-500 hover:text-brand-600 font-medium transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-200"><i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>样稿总览</a>
+    </div>
+  </aside>
+</main>
+
+<!-- ================= Control bar ================= -->
+<footer class="fixed lg:static inset-x-0 bottom-0 z-30 shrink-0 bg-white/95 backdrop-blur border-t border-line" style="padding-bottom: env(safe-area-inset-bottom);">
+  <div class="h-[72px] lg:h-[76px] px-3 sm:px-5 flex items-center gap-1.5 sm:gap-3">
+    <!-- mic -->
+    <div class="flex items-center gap-2.5 lg:w-[260px] shrink-0">
+      <button id="micBtn" aria-pressed="true" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full grid place-items-center border border-line bg-white text-ink-800 hover:border-slate-300 transition-colors aria-[pressed=false]:bg-rose-50 aria-[pressed=false]:text-rose-600 aria-[pressed=false]:border-rose-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100" aria-label="麦克风开关（M）" title="麦克风开关（M）">
+        <span class="mic-on"><i data-lucide="mic" class="w-[18px] h-[18px]"></i></span><span class="mic-off hidden"><i data-lucide="mic-off" class="w-[18px] h-[18px]"></i></span>
+      </button>
+      <div class="hidden sm:block leading-tight">
+        <div id="micLabel" class="text-[12.5px] font-medium text-ink-800">麦克风已开启</div>
+        <div id="micMeter" class="meter mt-1 flex items-end gap-[2px] h-3.5" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <!-- center actions -->
+    <div class="flex-1 min-w-0 flex items-center justify-center gap-1.5 sm:gap-2.5">
+      <button id="interruptBtn" class="min-w-0 h-10 sm:h-11 px-3 sm:px-5 rounded-xl bg-gradient-to-r from-brand-600 to-violet-600 text-white text-[13px] sm:text-[13.5px] font-medium shadow-brand hover:brightness-110 active:translate-y-px inline-flex items-center justify-center gap-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-200" title="打断面试官，开始作答">
+        <i data-lucide="hand" class="w-4 h-4 shrink-0"></i><span class="truncate">打断，我来说</span>
+      </button>
+      <button data-action="pause" class="w-10 h-10 sm:w-auto sm:h-11 sm:px-4 shrink-0 rounded-xl border border-line bg-white text-ink-700 hover:border-slate-300 hover:text-ink-900 inline-flex items-center justify-center gap-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100" aria-label="暂停">
+        <span class="pause-ico"><i data-lucide="pause" class="w-4 h-4"></i></span><span class="play-ico hidden"><i data-lucide="play" class="w-4 h-4"></i></span><span class="pause-label hidden md:inline">暂停</span>
+      </button>
+      <button data-action="end-round" class="w-10 h-10 sm:w-auto sm:h-11 sm:px-4 shrink-0 rounded-xl border border-line bg-white text-ink-700 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 inline-flex items-center justify-center gap-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-100" aria-label="结束本轮">
+        <i data-lucide="flag" class="w-4 h-4"></i><span class="hidden md:inline">结束本轮</span>
+      </button>
+    </div>
+
+    <!-- right -->
+    <div class="flex items-center justify-end gap-1.5 sm:gap-2 lg:w-[260px] shrink-0">
+      <button id="camBtn" role="switch" aria-checked="false" class="group h-10 sm:h-11 w-10 sm:w-auto sm:pl-3 sm:pr-3.5 rounded-xl border border-line bg-white hover:border-slate-300 inline-flex items-center justify-center gap-2.5 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100" title="摄像头本机预览：仅本机预览，不上传、不评分" aria-label="摄像头本机预览">
+        <span class="cam-off-ico text-ink-500"><i data-lucide="video-off" class="w-4 h-4"></i></span><span class="cam-on-ico hidden text-brand-600"><i data-lucide="video" class="w-4 h-4"></i></span>
+        <span class="hidden xl:block text-left leading-tight"><span class="block text-[12.5px] font-medium text-ink-800">本机预览</span><span class="block text-[10.5px] text-ink-400">不上传 · 不评分</span></span>
+        <span class="switch hidden sm:inline-flex w-[30px] h-4 rounded-full bg-slate-200 p-0.5 transition-colors" aria-checked="false"><span class="w-3 h-3 rounded-full bg-white shadow transition-transform duration-200"></span></span>
+      </button>
+      <button data-action="side" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl border border-line bg-white text-ink-600 hover:text-ink-900 hover:border-slate-300 grid place-items-center transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100" aria-label="考察要点 / 笔记 / 简历" title="侧栏：考察要点 / 笔记 / 简历">
+        <i data-lucide="panel-right" class="w-[18px] h-[18px]"></i>
+      </button>
+    </div>
+  </div>
+</footer>
+
+<!-- ================= Modal ================= -->
+<div id="modal" class="fixed inset-0 z-[70] hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div data-close class="absolute inset-0 bg-slate-900/35 backdrop-blur-[2px]"></div>
+  <div class="relative mx-auto mt-[18vh] w-[calc(100%-2rem)] max-w-[420px] rounded-2xl bg-white shadow-pop ring-1 ring-line p-5 sm:p-6 msg-in">
+    <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 grid place-items-center ring-1 ring-rose-100"><i data-lucide="flag" class="w-5 h-5"></i></div>
+    <h3 id="modalTitle" class="mt-4 text-[16px] font-semibold tracking-tight">结束本场面试？</h3>
+    <p id="modalDesc" class="mt-1.5 text-[13.5px] text-ink-500 leading-relaxed"></p>
+    <div class="mt-4 grid grid-cols-3 rounded-xl border border-line divide-x divide-line text-center">
+      <div class="py-2.5"><div class="num text-[16px] font-semibold">3/6</div><div class="text-[11px] text-ink-400">二面已答</div></div>
+      <div class="py-2.5"><div class="num text-[16px] font-semibold" id="modalTime">12:48</div><div class="text-[11px] text-ink-400">已用时</div></div>
+      <div class="py-2.5"><div class="num text-[16px] font-semibold">1</div><div class="text-[11px] text-ink-400">使用提示</div></div>
+    </div>
+    <div class="mt-5 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
+      <button data-close class="h-10 px-4 rounded-xl border border-line text-[13.5px] font-medium text-ink-700 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">继续作答</button>
+      <a id="modalGo" href="./home.html" class="h-10 px-4 rounded-xl bg-ink-900 text-white text-[13.5px] font-medium hover:bg-slate-800 inline-flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-300">结束并生成复盘<i data-lucide="arrow-right" class="w-4 h-4"></i></a>
+    </div>
+  </div>
+</div>
+
+<!-- toast -->
+<div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-[96px] z-[80] pointer-events-none opacity-0 translate-y-2 transition-all duration-200 max-w-[calc(100%-2rem)]">
+  <div class="rounded-xl bg-ink-900 text-white text-[13px] px-3.5 py-2.5 shadow-pop flex items-center gap-2"><i data-lucide="info" class="w-4 h-4 text-brand-300 shrink-0"></i><span id="toastText"></span></div>
+</div>
+
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+(function () {
+  'use strict';
+  if (window.lucide && lucide.createIcons) { lucide.createIcons(); }
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /* ======================= shared state ======================= */
+  var state = 'idle';
+  var auto = true;
+  var paused = false;
+  var micOn = true;
+  var captionsOn = true;
+  var vol = 0, uvol = 0;          // smoothed simulated volume (interviewer / user)
+
+  /* ======================= noise ======================= */
+  function hash(n) { var s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+  function noise1(x) { var i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i) * (1 - u) + hash(i + 1) * u; }
+  function smooth(a, b, x) { var k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
+  function speechTarget(t) {
+    var gate = smooth(0.30, 0.52, noise1(t * 0.85 + 11.3));
+    var syl = Math.pow(noise1(t * 7.3), 1.35) * 0.75 + noise1(t * 15.7 + 3.1) * 0.25;
+    return Math.min(1, gate * (0.22 + syl * 0.95));
+  }
+  function userTarget(t) {
+    var gate = smooth(0.28, 0.5, noise1(t * 0.6 + 40.2));
+    return Math.min(1, gate * (0.12 + Math.pow(noise1(t * 6.1 + 20.7), 1.2) * 0.8));
+  }
+
+  /* ======================= orb renderer ======================= */
+  var canvas = $('#orb');
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0;
+  function resize() {
+    var r = canvas.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  if (window.ResizeObserver) { new ResizeObserver(resize).observe(canvas); } else { window.addEventListener('resize', resize); }
+  resize();
+
+  var TAU = Math.PI * 2;
+  var PAL = {
+    idle:      { a: [199, 210, 254], b: [99, 102, 241],  c: [55, 48, 163],  g: [79, 70, 229],  acc: [129, 140, 248] },
+    speaking:  { a: [255, 255, 255], b: [129, 140, 248], c: [124, 58, 237], g: [109, 93, 246], acc: [103, 232, 249] },
+    listening: { a: [224, 250, 255], b: [34, 211, 238],  c: [13, 120, 136], g: [6, 182, 212],  acc: [94, 234, 212] },
+    thinking:  { a: [250, 232, 255], b: [192, 132, 252], c: [109, 40, 217], g: [168, 85, 247], acc: [244, 114, 182] }
+  };
+  var TGT = {
+    idle:      { amp: 0.035, spd: 0.30, glow: 0.42, bars: 0, rip: 0, orbit: 0, scale: 0.98, swirl: 0, breathe: 1 },
+    speaking:  { amp: 0.05,  spd: 1.00, glow: 0.78, bars: 1, rip: 0, orbit: 0, scale: 1.02, swirl: 0, breathe: 0 },
+    listening: { amp: 0.028, spd: 0.55, glow: 0.60, bars: 0, rip: 1, orbit: 0, scale: 0.93, swirl: 0, breathe: 0.4 },
+    thinking:  { amp: 0.085, spd: 1.60, glow: 0.62, bars: 0, rip: 0, orbit: 1, scale: 0.96, swirl: 1, breathe: 0 }
+  };
+  function copy(o) { var r = {}; for (var k in o) { r[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; } return r; }
+  var cur = copy(TGT.idle), pal = copy(PAL.idle);
+  function rgba(c, a) { return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')'; }
+  function mix(c1, c2, k) { return [c1[0] + (c2[0] - c1[0]) * k, c1[1] + (c2[1] - c1[1]) * k, c1[2] + (c2[2] - c1[2]) * k]; }
+
+  // phase accumulators (so speed changes never cause jumps)
+  var phase = [0, 0, 0], swirlAcc = 0, orbitAcc = 0, t = 0, last = performance.now();
+  var dust = [];
+  for (var di = 0; di < 46; di++) { dust.push({ x: hash(di * 3.1), y: hash(di * 7.7), s: 0.5 + hash(di * 1.3) * 1.3, v: 0.2 + hash(di * 9.1) * 0.6 }); }
+
+  function blobPath(cx, cy, r, amp, ph, rot, hi) {
+    ctx.beginPath();
+    var N = 120;
+    for (var i = 0; i <= N; i++) {
+      var th = i / N * TAU;
+      var d = Math.sin(2 * th + ph) * 0.5 +
+              Math.sin(3 * th - ph * 1.37 + 1.7) * 0.34 +
+              Math.sin(5 * th + ph * 1.9 + 4.1) * 0.2 +
+              Math.sin(8 * th - ph * 2.7 + 2.3) * hi;
+      var rr = r * (1 + amp * d);
+      var x = cx + Math.cos(th + rot) * rr, y = cy + Math.sin(th + rot) * rr;
+      if (i === 0) { ctx.moveTo(x, y); } else { ctx.lineTo(x, y); }
+    }
+    ctx.closePath();
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (document.hidden) { return; }
+    var timeScale = paused ? 0 : (reduceMotion ? 0.35 : 1);
+    var sdt = dt * timeScale;
+    t += sdt;
+
+    // ease params toward target state
+    var k = 1 - Math.exp(-dt * 4.5);
+    var tg = TGT[state], tp = PAL[state];
+    for (var key in tg) { cur[key] += (tg[key] - cur[key]) * k; }
+    for (var pk in tp) { pal[pk] = mix(pal[pk], tp[pk], k); }
+
+    // simulated volumes with attack / release
+    var sv = (state === 'speaking' && !paused) ? speechTarget(t) : 0;
+    var uv = (state === 'listening' && micOn && !paused) ? userTarget(t) : (micOn && !paused ? 0.04 * noise1(t * 3) : 0);
+    vol += (sv - vol) * (1 - Math.exp(-dt * (sv > vol ? 28 : 9)));
+    uvol += (uv - uvol) * (1 - Math.exp(-dt * (uv > uvol ? 24 : 8)));
+
+    var motion = reduceMotion ? 0.4 : 1;
+    var V = vol * cur.bars, U = (state === 'listening' ? uvol : 0) * cur.rip;
+    phase[0] += sdt * cur.spd * (1 + V * 1.5);
+    phase[1] += sdt * cur.spd * 0.8;
+    phase[2] += sdt * cur.spd * 1.25;
+    swirlAcc += sdt * cur.swirl * 0.9;
+    orbitAcc += sdt * (0.4 + cur.orbit);
+
+    ctx.clearRect(0, 0, W, H);
+    var narrow = W < 640;
+    var cx = W / 2, cy = H * (narrow ? 0.49 : 0.45);
+    var R = Math.max(40, Math.min(W * 0.19, H * (narrow ? 0.15 : 0.17)));
+    var breathe = Math.sin(t * 1.25) * 0.022 * cur.breathe;
+    var Rs = R * (cur.scale + V * 0.09 * motion + U * 0.045 * motion + breathe);
+    var amp = (cur.amp + V * 0.17 + U * 0.06) * motion;
+    var P = pal;
+
+    // drifting dust
+    for (var d = 0; d < dust.length; d++) {
+      var p = dust[d];
+      var dy = ((p.y - t * 0.004 * p.v) % 1 + 1) % 1;
+      ctx.fillStyle = rgba([255, 255, 255], 0.05 + 0.08 * p.v);
+      ctx.fillRect(p.x * W, dy * H, p.s, p.s);
+    }
+
+    // ambient glow
+    var gg = ctx.createRadialGradient(cx, cy, Rs * 0.2, cx, cy, Rs * 3.8);
+    gg.addColorStop(0, rgba(P.g, 0.30 * cur.glow + V * 0.2));
+    gg.addColorStop(0.45, rgba(P.g, 0.09 * cur.glow + V * 0.05));
+    gg.addColorStop(1, rgba(P.g, 0));
+    ctx.fillStyle = gg; ctx.fillRect(0, 0, W, H);
+
+    // floor reflection
+    ctx.save();
+    ctx.translate(cx, cy + Rs * 2.05); ctx.scale(1, 0.16);
+    var fg = ctx.createRadialGradient(0, 0, 0, 0, 0, Rs * 1.3);
+    fg.addColorStop(0, rgba(P.b, 0.32 * cur.glow)); fg.addColorStop(1, rgba(P.b, 0));
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(0, 0, Rs * 1.3, 0, TAU); ctx.fill();
+    ctx.restore();
+
+    // idle: single slow halo ring
+    var idleW = cur.breathe * (1 - cur.rip) ;
+    if (idleW > 0.02) {
+      ctx.beginPath(); ctx.arc(cx, cy, Rs * (1.45 + Math.sin(t * 1.25) * 0.03), 0, TAU);
+      ctx.strokeStyle = rgba(P.acc, 0.10 * idleW); ctx.lineWidth = 1; ctx.stroke();
+    }
+
+    // listening: inward ripples + dashed capture ring
+    if (cur.rip > 0.02) {
+      ctx.save();
+      ctx.setLineDash([2, 6]);
+      ctx.beginPath(); ctx.arc(cx, cy, Rs * 2.3, 0, TAU);
+      ctx.strokeStyle = rgba(P.acc, 0.16 * cur.rip); ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+      for (var ri = 0; ri < 4; ri++) {
+        var pr = reduceMotion ? ri / 4 : ((t * 0.42 + ri / 4) % 1);
+        var rr = Rs * (2.3 - pr * 1.2);
+        ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU);
+        ctx.strokeStyle = rgba(P.acc, Math.sin(pr * Math.PI) * (0.22 + U * 0.6) * cur.rip);
+        ctx.lineWidth = 1.2 + U * 1.5; ctx.stroke();
+      }
+    }
+
+    // speaking: outward waves + radial spectrum
+    if (cur.bars > 0.02) {
+      for (var wi = 0; wi < 3; wi++) {
+        var pw = reduceMotion ? wi / 3 : ((t * 0.55 + wi / 3) % 1);
+        ctx.beginPath(); ctx.arc(cx, cy, Rs * (1.18 + pw * 1.35), 0, TAU);
+        ctx.strokeStyle = rgba(P.b, (1 - pw) * (0.06 + 0.36 * vol) * cur.bars);
+        ctx.lineWidth = 1.5; ctx.stroke();
+      }
+      var NB = 120; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, Rs * 0.022);
+      for (var b = 0; b < NB; b++) {
+        var th = b / NB * TAU;
+        var n = 0.5 + 0.5 * (Math.sin(3 * th + t * 2.1) * 0.45 + Math.sin(7 * th - t * 3.4) * 0.33 + Math.sin(13 * th + t * 5.3) * 0.22);
+        var len = Rs * (0.03 + vol * 0.42 * Math.pow(n, 1.6) * motion);
+        var r0 = Rs * (1.16 + amp * 0.6);
+        var cs = Math.cos(th - Math.PI / 2), sn = Math.sin(th - Math.PI / 2);
+        ctx.beginPath(); ctx.moveTo(cx + cs * r0, cy + sn * r0); ctx.lineTo(cx + cs * (r0 + len), cy + sn * (r0 + len));
+        ctx.strokeStyle = rgba(mix(P.b, P.acc, n), (0.18 + 0.62 * n) * cur.bars * (0.35 + vol));
+        ctx.stroke();
+      }
+    }
+
+    // thinking: orbit arcs (behind)
+    if (cur.orbit > 0.02) {
+      for (var oi = 0; oi < 3; oi++) {
+        var orr = Rs * (1.3 + oi * 0.17);
+        var dir = oi % 2 ? -1 : 1;
+        var head = orbitAcc * (1.5 - oi * 0.35) * dir + oi * 2.1;
+        var span = (0.55 + 0.3 * Math.sin(t * 0.9 + oi)) * Math.PI;
+        var segs = 28;
+        ctx.lineCap = 'round'; ctx.lineWidth = 2.2 - oi * 0.5;
+        for (var s = 0; s < segs; s++) {
+          var a0 = head - dir * span * (s / segs), a1 = head - dir * span * ((s + 1) / segs);
+          ctx.beginPath(); ctx.arc(cx, cy, orr, Math.min(a0, a1), Math.max(a0, a1));
+          ctx.strokeStyle = rgba(s < 3 ? P.a : mix(P.b, P.acc, oi / 2), (1 - s / segs) * 0.75 * cur.orbit);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // ---- blob body ----
+    var hi = 0.06 + vol * 0.35 * cur.bars;
+    var rot = swirlAcc;
+    ctx.save();
+    blobPath(cx, cy, Rs * 1.03, amp, phase[0], rot, hi);
+    ctx.shadowColor = rgba(P.g, 0.55 * cur.glow + V * 0.3);
+    ctx.shadowBlur = Rs * (0.45 + V * 0.4);
+    var g0 = ctx.createRadialGradient(cx - Rs * 0.3, cy - Rs * 0.35, Rs * 0.1, cx, cy, Rs * 1.15);
+    g0.addColorStop(0, rgba(P.b, 1)); g0.addColorStop(0.62, rgba(P.c, 0.98)); g0.addColorStop(1, rgba(mix(P.c, [10, 9, 32], 0.45), 1));
+    ctx.fillStyle = g0; ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    blobPath(cx + Math.cos(t * 0.7) * Rs * 0.05, cy + Math.sin(t * 0.9) * Rs * 0.05, Rs * 0.92, amp * 1.25, phase[1] + 2.1, -rot * 0.6, hi * 0.8);
+    var g1 = ctx.createRadialGradient(cx + Rs * 0.3, cy + Rs * 0.28, 0, cx + Rs * 0.2, cy + Rs * 0.2, Rs * 1.0);
+    g1.addColorStop(0, rgba(P.acc, 0.55)); g1.addColorStop(1, rgba(P.acc, 0));
+    ctx.fillStyle = g1; ctx.fill();
+
+    blobPath(cx - Rs * 0.06, cy - Rs * 0.08, Rs * 0.72, amp * 1.5, phase[2] + 4.2, rot * 1.4, hi * 0.6);
+    var g2 = ctx.createRadialGradient(cx - Rs * 0.22, cy - Rs * 0.25, 0, cx - Rs * 0.1, cy - Rs * 0.1, Rs * 0.8);
+    g2.addColorStop(0, rgba(P.a, 0.55 + V * 0.3)); g2.addColorStop(1, rgba(P.b, 0));
+    ctx.fillStyle = g2; ctx.fill();
+    ctx.restore();
+
+    // specular + rim
+    ctx.save();
+    var sg = ctx.createRadialGradient(cx - Rs * 0.38, cy - Rs * 0.45, 0, cx - Rs * 0.38, cy - Rs * 0.45, Rs * 0.38);
+    sg.addColorStop(0, 'rgba(255,255,255,0.42)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(cx - Rs * 0.38, cy - Rs * 0.45, Rs * 0.38, 0, TAU); ctx.fill();
+    blobPath(cx, cy, Rs * 1.03, amp, phase[0], rot, hi);
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+
+    // thinking: orbiting particles (front)
+    if (cur.orbit > 0.02) {
+      for (var q = 0; q < 14; q++) {
+        var ang = orbitAcc * (0.7 + (q % 4) * 0.18) + q * TAU / 14;
+        var ex = Math.cos(ang) * Rs * 1.85, ey = Math.sin(ang) * Rs * 0.5;
+        var tilt = -0.35;
+        var px = cx + ex * Math.cos(tilt) - ey * Math.sin(tilt);
+        var py = cy + ex * Math.sin(tilt) + ey * Math.cos(tilt);
+        var depth = (Math.sin(ang) + 1) / 2;
+        ctx.beginPath(); ctx.arc(px, py, 0.8 + depth * 2, 0, TAU);
+        ctx.fillStyle = rgba(mix(P.acc, P.a, depth), (0.25 + depth * 0.65) * cur.orbit);
+        ctx.fill();
+      }
+    }
+
+    updateMeters();
+  }
+  requestAnimationFrame(frame);
+
+  /* ======================= meters ======================= */
+  var micMeter = $('#micMeter'), liveWave = $('#liveWave'), pillBars = $$('#pillBars span');
+  var micBars = [], waveBars = [];
+  for (var mi = 0; mi < 16; mi++) { var s1 = document.createElement('span'); s1.className = 'w-[3px] rounded-full bg-slate-200'; s1.style.height = '2px'; micMeter.appendChild(s1); micBars.push(s1); }
+  for (var wj = 0; wj < 18; wj++) { var s2 = document.createElement('span'); s2.className = 'w-[3px] rounded-full bg-slate-300 transition-colors'; s2.style.height = '3px'; liveWave.appendChild(s2); waveBars.push(s2); }
+  function updateMeters() {
+    var level = micOn ? uvol : 0;
+    var lit = Math.round(level * micBars.length * 1.15);
+    for (var i = 0; i < micBars.length; i++) {
+      var on = i < lit;
+      micBars[i].style.height = (3 + (on ? (4 + (i % 4) * 2.5) : 0)) + 'px';
+      micBars[i].style.backgroundColor = !micOn ? '#E2E8F0' : on ? (i > 12 ? '#F59E0B' : '#10B981') : '#E2E8F0';
+    }
+    var listening = state === 'listening' && micOn;
+    for (var j = 0; j < waveBars.length; j++) {
+      var n = noise1(t * 6 + j * 0.7);
+      var h = listening ? 3 + level * 26 * (0.35 + n * 0.9) : 3 + n * 2;
+      waveBars[j].style.height = Math.min(28, h).toFixed(1) + 'px';
+      waveBars[j].style.backgroundColor = listening ? '#06B6D4' : '#CBD5E1';
+    }
+    var src = state === 'speaking' ? vol : state === 'listening' ? uvol : 0;
+    for (var p = 0; p < pillBars.length; p++) {
+      var hh = state === 'thinking' ? 4 + 6 * (0.5 + 0.5 * Math.sin(t * 6 - p * 0.9)) : 4 + src * 10 * (0.5 + noise1(t * 9 + p * 2.3));
+      pillBars[p].style.height = Math.min(14, hh).toFixed(1) + 'px';
+    }
+  }
+
+  /* ======================= state UI ======================= */
+  var STATE_UI = {
+    idle:      { text: '沈言已就位 · 准备好就可以开始', color: 'text-white/70' },
+    speaking:  { text: '沈言正在提问', color: 'text-indigo-200' },
+    listening: { text: '正在听你说 · 停顿约 1.5 秒后接话', color: 'text-cyan-200' },
+    thinking:  { text: '正在组织追问…', color: 'text-fuchsia-200' }
+  };
+  var stage = $('#stage'), statePill = $('#statePill'), pillText = $('#pillText'), interruptBtn = $('#interruptBtn');
+  function setState(s) {
+    state = s;
+    stage.setAttribute('data-state', s);
+    var ui = STATE_UI[s];
+    pillText.textContent = (s === 'listening' && !micOn) ? '麦克风已关闭 · 可切换为文字作答' : ui.text;
+    statePill.className = 'glass h-8 pl-2.5 pr-3 rounded-full flex items-center gap-2 text-[12.5px] ' + ui.color;
+    $$('[data-demo]').forEach(function (b) {
+      var d = b.getAttribute('data-demo');
+      if (d === 'auto') { b.classList.toggle('auto-on', auto); b.setAttribute('aria-pressed', 'false'); }
+      else { b.setAttribute('aria-pressed', String(d === s)); }
+    });
+    interruptBtn.classList.toggle('opacity-60', s !== 'speaking');
+    interruptBtn.classList.toggle('shadow-brand', s === 'speaking');
+    $('#liveTitle').textContent = s === 'listening' ? (micOn ? '正在听你说…' : '麦克风已关闭') : s === 'speaking' ? '沈言正在说话，可随时打断' : '实时语音已开启';
+  }
+
+  /* ======================= transcript / script ======================= */
+  var Q = '你在简历里提到把商品列表接口 P99 从 800ms 降到 120ms。当时你是怎么定位到瓶颈在多表关联查询上的？有没有考虑过其他方案？';
+  var A = '我先看了链路追踪，发现八成耗时落在数据库段；再对慢 SQL 跑 EXPLAIN，商品、库存、价格三张表的关联走了全表扫描。当时也考虑过直接上缓存，但库存和价格变动太频繁……';
+  var F = '缓存这个点很关键。库存和价格变更这么频繁，你当时具体是怎么评估一致性成本的？';
+  var REPLY = '收到。你提到的判断我记下了——能再具体一点吗？当时你用什么数据验证了这个判断？';
+  var chat = $('#chat'), dyn = $('#dynamic'), caption = $('#caption');
+  var runId = 0, live = null;
+
+  function hhmm() { var m = 14 * 60 + 20 + Math.floor(elapsed / 60); return ('0' + Math.floor(m / 60) % 24).slice(-2) + ':' + ('0' + (m % 60)).slice(-2); }
+  function scrollChat() { chat.scrollTop = chat.scrollHeight; }
+  function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function addBubble(who, text, isLive) {
+    var wrap = document.createElement('div');
+    wrap.className = 'msg-in flex gap-2.5 items-start' + (who === 'me' ? ' flex-row-reverse' : '');
+    var avatar = who === 'ai' ? '<span class="ai-avatar w-7 h-7 rounded-full shrink-0"></span>' : '<span class="w-7 h-7 rounded-full shrink-0 bg-brand-100 text-brand-700 grid place-items-center text-[12px] font-semibold">林</span>';
+    var tag = isLive ? (who === 'ai' ? '<span class="live-tag inline-flex items-center gap-1 text-indigo-600"><span class="w-1 h-1 rounded-full bg-current"></span>正在说</span>' : '<span class="live-tag inline-flex items-center gap-1 text-cyan-600"><span class="w-1 h-1 rounded-full bg-current"></span>转写中</span>') : '';
+    var meta = who === 'ai'
+      ? '<span class="font-medium text-ink-700">沈言</span><span class="num">' + hhmm() + '</span>' + tag
+      : tag + '<span class="num">' + hhmm() + '</span><span class="font-medium text-ink-700">你</span>';
+    var bubbleCls = who === 'ai'
+      ? 'rounded-2xl rounded-tl-md bg-slate-50 border border-line text-ink-800'
+      : (isLive ? 'rounded-2xl rounded-tr-md bg-cyan-50/70 border border-dashed border-cyan-200 text-ink-800' : 'rounded-2xl rounded-tr-md bg-gradient-to-br from-brand-600 to-violet-600 text-white');
+    wrap.innerHTML = avatar +
+      '<div class="min-w-0 max-w-[88%] flex flex-col ' + (who === 'me' ? 'items-end' : 'items-start') + '">' +
+        '<div class="meta flex items-center gap-2 text-[11.5px] text-ink-400 mb-1">' + meta + '</div>' +
+        '<div class="bubble ' + bubbleCls + ' px-3.5 py-2.5 text-[13.5px] leading-relaxed break-words"><span class="txt">' + esc(text) + '</span>' + (isLive ? '<span class="caret"></span>' : '') + '</div>' +
+      '</div>';
+    dyn.appendChild(wrap);
+    scrollChat();
+    var b = { el: wrap, who: who, txt: wrap.querySelector('.txt'), bubble: wrap.querySelector('.bubble') };
+    if (isLive) { live = b; }
+    return b;
+  }
+  function finalize(b, suffix) {
+    if (!b) { return; }
+    var c = b.el.querySelector('.caret'); if (c) { c.remove(); }
+    var tag = b.el.querySelector('.live-tag'); if (tag) { tag.remove(); }
+    if (suffix) {
+      b.txt.textContent += suffix;
+      var meta = b.el.querySelector('.meta');
+      var s = document.createElement('span'); s.className = 'text-amber-600'; s.textContent = '已打断'; meta.appendChild(s);
+    }
+    if (b.who === 'me') { b.bubble.className = 'bubble rounded-2xl rounded-tr-md bg-gradient-to-br from-brand-600 to-violet-600 text-white px-3.5 py-2.5 text-[13.5px] leading-relaxed break-words'; }
+    if (!b.txt.textContent.trim()) { b.el.remove(); }
+    if (live === b) { live = null; }
+  }
+  function setCaption(who, text) {
+    var tail = text.length > 64 ? '…' + text.slice(-64) : text;
+    caption.innerHTML = text ? '<span class="' + (who === 'ai' ? 'text-indigo-200' : 'text-cyan-200') + ' font-medium mr-1.5">' + (who === 'ai' ? '沈言' : '你') + '</span>' + esc(tail) : '';
+  }
+  function wait(ms, id) {
+    return new Promise(function (res, rej) {
+      var left = ms;
+      (function tick() {
+        if (id !== runId) { rej('cancel'); return; }
+        if (!paused) { left -= 50; }
+        if (left <= 0) { res(); return; }
+        setTimeout(tick, 50);
+      })();
+    });
+  }
+  async function typeText(b, text, perChar, id) {
+    for (var i = 0; i < text.length; i++) {
+      await wait(perChar + (/[，。？！；、……]/.test(text[i]) ? 180 : 0), id);
+      b.txt.textContent = text.slice(0, i + 1);
+      setCaption(b.who, b.txt.textContent);
+      if (i % 3 === 0) { scrollChat(); }
+    }
+    scrollChat();
+  }
+  function cancelRun() { runId++; finalize(live); }
+
+  async function runScript() {
+    cancelRun();
+    var id = runId;
+    auto = true;
+    dyn.innerHTML = ''; setCaption('', '');
+    try {
+      setState('thinking'); await wait(1500, id);
+      setState('speaking'); var q = addBubble('ai', '', true); await typeText(q, Q, 52, id); finalize(q); await wait(800, id);
+      setState('listening'); await wait(700, id);
+      var a = addBubble('me', '', true); await typeText(a, A, 68, id); await wait(1400, id); finalize(a);
+      setState('thinking'); await wait(2100, id);
+      setState('speaking'); var f = addBubble('ai', '', true); await typeText(f, F, 52, id); finalize(f); await wait(500, id);
+      setState('idle'); await wait(4200, id);
+      runScript();
+    } catch (e) { if (e !== 'cancel') { console.error(e); } }
+  }
+
+  async function replyTo(text) {
+    cancelRun();
+    var id = runId;
+    auto = false;
+    addBubble('me', text, false);
+    try {
+      setState('thinking'); await wait(1600, id);
+      setState('speaking'); var r = addBubble('ai', '', true); await typeText(r, REPLY, 50, id); finalize(r);
+      await wait(400, id); setState('listening');
+    } catch (e) { if (e !== 'cancel') { console.error(e); } }
+  }
+
+  // demo control
+  $$('[data-demo]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var d = b.getAttribute('data-demo');
+      if (d === 'auto') { runScript(); toast('自动演示：思考 → 提问 → 聆听 → 追问 → 待机'); return; }
+      cancelRun(); auto = false; setState(d);
+      if (d === 'speaking') { setCaption('ai', '（演示）面试官说话时，光球随音量起伏并向外扩散声纹。'); }
+      else if (d === 'listening') { setCaption('me', '（演示）对你的声音轻微响应，青色涟漪向内收拢。'); }
+      else if (d === 'thinking') { setCaption('ai', '（演示）思考中：形体流动旋转，轨道光弧环绕。'); }
+      else { setCaption('', ''); }
+    });
+  });
+
+  // interrupt
+  interruptBtn.addEventListener('click', function () {
+    var wasSpeaking = state === 'speaking';
+    if (live && live.who === 'ai') { var b = live; runId++; finalize(b, '——'); } else { cancelRun(); }
+    auto = false; setState('listening');
+    setCaption('me', '');
+    toast(wasSpeaking ? '已打断，沈言在听你说' : '沈言在听你说，直接开口即可');
+  });
+
+  /* ======================= earlier messages ======================= */
+  $('#earlierBtn').addEventListener('click', function () {
+    var e = $('#earlier'); var open = e.classList.toggle('hidden') === false;
+    this.querySelector('span').textContent = open ? '收起更早的对话' : '查看更早的对话（开场与第 1–2 题）';
+  });
+
+  /* ======================= captions ======================= */
+  $('#ccBtn').addEventListener('click', function () {
+    captionsOn = !captionsOn; this.setAttribute('aria-pressed', String(captionsOn));
+    caption.style.opacity = captionsOn ? '1' : '0';
+    this.classList.toggle('text-white/40', !captionsOn);
+  });
+
+  /* ======================= question card + hints ======================= */
+  var qBody = $('#qBody'), qToggle = $('#qToggle');
+  qToggle.addEventListener('click', function () {
+    var closed = qBody.classList.toggle('closed');
+    qToggle.setAttribute('aria-expanded', String(!closed));
+    $('#qChevron').classList.toggle('rotate-180', !closed);
+  });
+  var HINTS = [
+    { k: '方向', c: 'bg-amber-50 border-amber-100 text-amber-900', t: '按「怎么发现 → 怎么验证 → 为什么选这个方案」三步回答，重点讲你自己的判断依据，而不是团队做了什么。' },
+    { k: '结构', c: 'bg-sky-50 border-sky-100 text-sky-900', t: '结论（瓶颈在多表关联）→ 证据（链路追踪 / 慢查询日志 / EXPLAIN）→ 备选方案（缓存、冗余字段、读写分离）→ 取舍理由 → 结果数据与验证方式。' },
+    { k: '示例', c: 'bg-violet-50 border-violet-100 text-violet-900', t: '「我先用链路追踪看到 DB 段占了约 80% 耗时，再 EXPLAIN 发现三表 JOIN 没走索引。当时也评估过加缓存，但库存价格变更频繁，一致性成本高，所以优先改查询和索引，P99 降到 120ms 后再对热点商品加短 TTL 缓存。」' }
+  ];
+  var hintLevel = 0;
+  $('#hintBtn').addEventListener('click', function () {
+    if (hintLevel >= 3) { return; }
+    var h = HINTS[hintLevel]; hintLevel++;
+    var box = document.createElement('div');
+    box.className = 'msg-in rounded-xl border px-3.5 py-3 text-[13px] leading-relaxed ' + h.c + (hintLevel === 1 ? ' mt-3' : '');
+    box.innerHTML = '<div class="text-[11px] font-semibold opacity-70 mb-1">提示 ' + hintLevel + ' / 3 · ' + h.k + '</div>' + esc(h.t);
+    $('#hints').appendChild(box);
+    $$('#hintSteps [data-step]').forEach(function (s) {
+      var on = Number(s.getAttribute('data-step')) <= hintLevel;
+      s.className = 'h-5 px-1.5 rounded inline-flex items-center border transition-colors ' + (on ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-50 text-ink-400 border-line');
+    });
+    $('#hintBtnText').textContent = hintLevel === 1 ? '再提示：结构' : hintLevel === 2 ? '看示例' : '已展开全部提示';
+    if (hintLevel >= 3) { this.disabled = true; }
+    box.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+    if (hintLevel === 1) { toast('使用提示会记录在复盘中'); }
+  });
+
+  /* ======================= answer modes ======================= */
+  function setMode(m) {
+    $$('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === m)); });
+    $$('[data-pane]').forEach(function (p) { p.classList.toggle('hidden', p.getAttribute('data-pane') !== m); });
+    if (m === 'text') { setTimeout(function () { $('#textInput').focus(); }, 0); }
+  }
+  $$('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); }); });
+
+  var textInput = $('#textInput'), textSend = $('#textSend');
+  function syncText() {
+    textSend.disabled = !textInput.value.trim();
+    $('#textCount').textContent = textInput.value.length + ' / 800';
+    textInput.style.height = 'auto'; textInput.style.height = Math.min(160, textInput.scrollHeight) + 'px';
+  }
+  textInput.addEventListener('input', syncText);
+  function sendText() { var v = textInput.value.trim(); if (!v) { return; } textInput.value = ''; syncText(); replyTo(v); }
+  textSend.addEventListener('click', sendText);
+  textInput.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendText(); } });
+
+  // speech-to-text (simulated)
+  var holdBtn = $('#holdBtn'), holding = false;
+  var STT_SAMPLE = '我当时先排除了网络和应用层，因为链路追踪显示应用内耗时不到 40ms，剩下的基本都在数据库。';
+  function holdStart(e) {
+    if (e) { e.preventDefault(); }
+    if (holding || !micOn) { if (!micOn) { toast('麦克风已关闭，请先开启'); } return; }
+    holding = true; cancelRun(); auto = false; setState('listening');
+    $('#holdText').textContent = '正在录音… 松开转写';
+    holdBtn.classList.add('ring-4', 'ring-cyan-200');
+  }
+  function holdEnd() {
+    if (!holding) { return; }
+    holding = false;
+    $('#holdText').textContent = '按住说话';
+    holdBtn.classList.remove('ring-4', 'ring-cyan-200');
+    $('#sttIdle').classList.add('hidden'); $('#sttDraft').classList.remove('hidden');
+    $('#sttText').value = STT_SAMPLE; $('#sttText').focus();
+    setState('idle');
+  }
+  holdBtn.addEventListener('pointerdown', holdStart);
+  window.addEventListener('pointerup', holdEnd);
+  holdBtn.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { holdStart(e); } });
+  holdBtn.addEventListener('keyup', function (e) { if (e.key === ' ' || e.key === 'Enter') { holdEnd(); } });
+  $('#sttRedo').addEventListener('click', function () { $('#sttDraft').classList.add('hidden'); $('#sttIdle').classList.remove('hidden'); holdBtn.focus(); });
+  $('#sttSend').addEventListener('click', function () {
+    var v = $('#sttText').value.trim(); if (!v) { return; }
+    $('#sttDraft').classList.add('hidden'); $('#sttIdle').classList.remove('hidden');
+    replyTo(v);
+  });
+
+  /* ======================= mic ======================= */
+  var micBtn = $('#micBtn');
+  function toggleMic() {
+    micOn = !micOn;
+    micBtn.setAttribute('aria-pressed', String(micOn));
+    $('.mic-on', micBtn).classList.toggle('hidden', !micOn);
+    $('.mic-off', micBtn).classList.toggle('hidden', micOn);
+    $('#micLabel').textContent = micOn ? '麦克风已开启' : '麦克风已静音';
+    setState(state);
+    toast(micOn ? '麦克风已开启' : '麦克风已静音');
+  }
+  micBtn.addEventListener('click', toggleMic);
+
+  /* ======================= pause + timer ======================= */
+  var elapsed = 12 * 60 + 48, TOTAL = 30 * 60;
+  function fmt(s) { return ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2); }
+  function renderTimer() {
+    $('#timer').textContent = fmt(elapsed);
+    $('#modalTime').textContent = fmt(elapsed);
+    $('#timerRing').setAttribute('stroke-dashoffset', (50.27 * (1 - elapsed / TOTAL)).toFixed(2));
+  }
+  setInterval(function () { if (!paused && elapsed < TOTAL) { elapsed++; renderTimer(); } }, 1000);
+  renderTimer();
+  function togglePause() {
+    paused = !paused;
+    stage.classList.toggle('is-paused', paused);
+    $('#pausedLayer').classList.toggle('hidden', !paused);
+    $$('.pause-ico').forEach(function (n) { n.classList.toggle('hidden', paused); });
+    $$('.play-ico').forEach(function (n) { n.classList.toggle('hidden', !paused); });
+    $$('.pause-label').forEach(function (n) { n.textContent = paused ? '继续' : '暂停'; });
+    $$('[data-action="pause"][aria-label]').forEach(function (n) { n.setAttribute('aria-label', paused ? '继续' : '暂停'); });
+  }
+  $$('[data-action="pause"]').forEach(function (b) { b.addEventListener('click', togglePause); });
+
+  /* ======================= camera (local only) ======================= */
+  var camBtn = $('#camBtn'), camStream = null;
+  async function toggleCam() {
+    var on = camBtn.getAttribute('aria-checked') !== 'true';
+    camBtn.setAttribute('aria-checked', String(on));
+    $('.switch', camBtn).setAttribute('aria-checked', String(on));
+    $('.cam-on-ico', camBtn).classList.toggle('hidden', !on);
+    $('.cam-off-ico', camBtn).classList.toggle('hidden', on);
+    $('#camBox').classList.toggle('hidden', !on);
+    if (on) {
+      $('#camPlaceholder').classList.remove('hidden');
+      toast('仅本机预览，不上传、不评分');
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 }, audio: false });
+          if (camBtn.getAttribute('aria-checked') !== 'true') { camStream.getTracks().forEach(function (tr) { tr.stop(); }); camStream = null; return; }
+          $('#camVideo').srcObject = camStream;
+          $('#camPlaceholder').classList.add('hidden');
+        }
+      } catch (err) { /* permission denied or no camera: keep placeholder */ }
+    } else if (camStream) {
+      camStream.getTracks().forEach(function (tr) { tr.stop(); }); camStream = null;
+      $('#camVideo').srcObject = null;
+    }
+  }
+  camBtn.addEventListener('click', toggleCam);
+
+  /* ======================= side panel ======================= */
+  var main = $('#main'), side = $('#side'), sideScrim = $('#sideScrim');
+  var xl = window.matchMedia('(min-width: 1280px)');
+  function setDrawer(open) {
+    side.classList.toggle('translate-x-full', !open);
+    sideScrim.classList.toggle('opacity-0', !open);
+    sideScrim.classList.toggle('pointer-events-none', !open);
+  }
+  function toggleSide() {
+    if (xl.matches) { main.classList.toggle('side-collapsed'); }
+    else { setDrawer(side.classList.contains('translate-x-full')); }
+  }
+  $$('[data-action="side"]').forEach(function (b) { b.addEventListener('click', toggleSide); });
+  sideScrim.addEventListener('click', function () { setDrawer(false); });
+  $$('[data-tab]').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var k = tab.getAttribute('data-tab');
+      $$('[data-tab]').forEach(function (x) { x.setAttribute('aria-selected', String(x === tab)); });
+      $$('[data-tabpane]').forEach(function (p) {
+        var show = p.getAttribute('data-tabpane') === k;
+        p.classList.toggle('hidden', !show);
+        if (p.getAttribute('data-tabpane') === 'notes') { p.classList.toggle('flex', show); }
+      });
+    });
+  });
+  var notes = $('#notes'), notesTimer = null;
+  try { notes.value = localStorage.getItem('cj-clarity-notes') || ''; } catch (e) { /* storage unavailable */ }
+  notes.addEventListener('input', function () {
+    $('#notesState').innerHTML = '保存中…';
+    clearTimeout(notesTimer);
+    notesTimer = setTimeout(function () {
+      try { localStorage.setItem('cj-clarity-notes', notes.value); } catch (e) { /* ignore */ }
+      $('#notesState').innerHTML = '<span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1"></span>已保存 · 仅本机';
+    }, 500);
+  });
+
+  /* ======================= modal ======================= */
+  var modal = $('#modal');
+  function openModal(kind) {
+    $('#modalTitle').textContent = kind === 'round' ? '结束二面？' : '结束本场面试？';
+    $('#modalDesc').textContent = kind === 'round'
+      ? '剩余 3 道题将标记为未作答。你可以稍后从工作台继续三面。'
+      : '已完成的回答会生成逐题复盘，未完成的轮次可在工作台继续。';
+    $('#modalGo').firstChild.textContent = kind === 'round' ? '结束本轮' : '结束并生成复盘';
+    modal.classList.remove('hidden');
+    setTimeout(function () { $('[data-close].h-10', modal).focus(); }, 0);
+  }
+  function closeModal() { modal.classList.add('hidden'); }
+  $('[data-action="end-all"]').addEventListener('click', function () { openModal('all'); });
+  $('[data-action="end-round"]').addEventListener('click', function () { openModal('round'); });
+  $$('[data-close]', modal).forEach(function (b) { b.addEventListener('click', closeModal); });
+
+  /* ======================= toast ======================= */
+  var toastEl = $('#toast'), toastTimer = null;
+  function toast(msg) {
+    $('#toastText').textContent = msg;
+    toastEl.classList.remove('opacity-0', 'translate-y-2');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.add('opacity-0', 'translate-y-2'); }, 2200);
+  }
+
+  /* ======================= keyboard ======================= */
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target.tagName || '').toLowerCase();
+    var typing = tag === 'textarea' || tag === 'input';
+    if (e.key === 'Escape') { if (!modal.classList.contains('hidden')) { closeModal(); } else { setDrawer(false); } return; }
+    if (typing || e.metaKey || e.ctrlKey || e.altKey) { return; }
+    if (e.key === 'm' || e.key === 'M') { toggleMic(); }
+    else if (e.key === ' ' && !$('[data-pane="stt"]').classList.contains('hidden') && document.activeElement !== holdBtn && !e.repeat) { holdStart(e); }
+  });
+  document.addEventListener('keyup', function (e) { if (e.key === ' ' && holding && document.activeElement !== holdBtn) { holdEnd(); } });
+
+  /* ======================= boot ======================= */
+  setState('idle');
+  setTimeout(runScript, 700);
+})();
+</script>
+</body>
+</html>

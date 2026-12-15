@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>今日工作台 · 澄镜 ChengJing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  if (window.tailwind) tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'system-ui', 'sans-serif']
+        },
+        colors: {
+          brand: { 50: '#EEF2FF', 100: '#E0E7FF', 200: '#C7D2FE', 300: '#A5B4FC', 400: '#818CF8', 500: '#6366F1', 600: '#4F46E5', 700: '#4338CA', 800: '#3730A3' },
+          ink: { 900: '#0F172A', 700: '#334155', 600: '#475569', 500: '#64748B', 400: '#94A3B8', 300: '#CBD5E1' },
+          line: '#E7E9F0',
+          canvas: '#F7F8FA'
+        },
+        boxShadow: {
+          card: '0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.05)',
+          lift: '0 1px 2px rgba(16,24,40,.04), 0 12px 32px -12px rgba(79,70,229,.22)',
+          pop: '0 24px 64px -16px rgba(15,23,42,.28), 0 2px 6px rgba(15,23,42,.06)',
+          brand: '0 8px 20px -8px rgba(79,70,229,.65), inset 0 1px 0 rgba(255,255,255,.18)'
+        }
+      }
+    }
+  };
+</script>
+<style>
+  html, body { max-width: 100%; overflow-x: hidden; }
+  body { font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  .num { font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .reveal { animation: rise .3s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--d, 0ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .skeleton { background: linear-gradient(90deg, #F1F3F7 0%, #F8F9FB 40%, #F1F3F7 80%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  .dot-grid { background-image: radial-gradient(rgba(79,70,229,.13) 1px, transparent 1px); background-size: 18px 18px; -webkit-mask-image: radial-gradient(ellipse at 85% 30%, #000 0%, transparent 65%); mask-image: radial-gradient(ellipse at 85% 30%, #000 0%, transparent 65%); }
+  .mini-orb { background: radial-gradient(circle at 35% 30%, #fff 0%, rgba(255,255,255,.0) 28%), radial-gradient(circle at 60% 70%, #7C3AED 0%, rgba(124,58,237,0) 60%), radial-gradient(circle at 40% 45%, #6366F1 0%, #4F46E5 55%, #312E81 100%); box-shadow: 0 20px 50px -12px rgba(79,70,229,.55), inset 0 -10px 24px rgba(30,27,75,.45), inset 0 6px 16px rgba(255,255,255,.35); animation: breathe 4.8s ease-in-out infinite; }
+  .mini-orb-halo { background: conic-gradient(from 0deg, rgba(99,102,241,0), rgba(99,102,241,.35), rgba(124,58,237,0), rgba(34,211,238,.25), rgba(99,102,241,0)); animation: spin 14s linear infinite; filter: blur(6px); }
+  @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .live-dot::after { content: ""; position: absolute; inset: -3px; border-radius: 9999px; background: currentColor; opacity: .35; animation: ping 1.8s cubic-bezier(0,0,.2,1) infinite; }
+  @keyframes ping { 75%,100% { transform: scale(2.2); opacity: 0; } }
+  .scrollbar-thin::-webkit-scrollbar { width: 6px; } .scrollbar-thin::-webkit-scrollbar-thumb { background: #E2E5EC; border-radius: 6px; }
+  .chk:checked + .chk-ui { background: #4F46E5; border-color: #4F46E5; }
+  .chk:checked + .chk-ui svg { opacity: 1; transform: scale(1); }
+  .chk:focus-visible + .chk-ui { box-shadow: 0 0 0 4px #E0E7FF; }
+  .review-item.done .review-title { color: #94A3B8; text-decoration: line-through; text-decoration-color: #CBD5E1; }
+  .radar-data { transform-origin: 150px 150px; animation: radarIn .6s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes radarIn { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body class="bg-canvas text-ink-900 font-sans antialiased">
+
+<!-- ============ Mobile top bar ============ -->
+<header class="lg:hidden sticky top-0 z-30 flex items-center justify-between h-14 px-4 bg-white/85 backdrop-blur border-b border-line">
+  <a href="./home.html" class="flex items-center gap-2 min-w-0" aria-label="澄镜 首页">
+    <svg class="w-7 h-7 shrink-0" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4F46E5"/><stop offset="1" stop-color="#7C3AED"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lgm)"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12.6 14.6a3.8 3.8 0 0 1 2.8-2.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+    <span class="font-semibold tracking-tight">澄镜</span>
+  </a>
+  <div class="flex items-center gap-1">
+    <button data-open-cmd class="w-9 h-9 grid place-items-center rounded-lg text-ink-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100" aria-label="搜索"><i data-lucide="search" class="w-[18px] h-[18px]"></i></button>
+    <button id="menuBtn" class="w-9 h-9 grid place-items-center rounded-lg text-ink-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100" aria-label="打开导航" aria-controls="sidebar" aria-expanded="false"><i data-lucide="panel-left" class="w-[18px] h-[18px]"></i></button>
+  </div>
+</header>
+<div id="scrim" class="lg:hidden fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-[2px] opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+<!-- ============ Sidebar ============ -->
+<aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-[264px] lg:w-[260px] -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out bg-[#FBFBFD] border-r border-line flex flex-col">
+  <div class="h-16 shrink-0 flex items-center gap-2.5 px-5">
+    <svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4F46E5"/><stop offset="1" stop-color="#7C3AED"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lgs)"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12.6 14.6a3.8 3.8 0 0 1 2.8-2.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+    <div class="leading-tight">
+      <div class="font-semibold tracking-tight text-[15px]">澄镜</div>
+      <div class="text-[11px] text-ink-400 tracking-wide">ChengJing · AI 面试教练</div>
+    </div>
+  </div>
+
+  <div class="px-3">
+    <button data-open-cmd class="group w-full h-9 flex items-center gap-2 px-2.5 rounded-lg bg-white border border-line text-[13px] text-ink-400 hover:border-slate-300 hover:text-ink-600 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+      <i data-lucide="search" class="w-4 h-4"></i>
+      <span class="flex-1 text-left">搜索或跳转</span>
+      <kbd class="num text-[10.5px] text-ink-400 border border-line rounded px-1.5 py-px bg-slate-50">⌘K</kbd>
+    </button>
+  </div>
+
+  <nav class="flex-1 overflow-y-auto scrollbar-thin px-3 pb-4 pt-4 text-[13.5px]" aria-label="主导航">
+    <a href="./home.html" aria-current="page" class="flex items-center gap-2.5 h-9 px-2.5 rounded-lg bg-white text-ink-900 font-medium shadow-card ring-1 ring-line">
+      <i data-lucide="layout-dashboard" class="w-[17px] h-[17px] text-brand-600"></i>首页<span class="ml-auto text-[11px] text-ink-400 font-normal">今日工作台</span>
+    </a>
+
+    <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium text-ink-400 tracking-wider">面试</div>
+    <a href="./room.html" class="nav-link group flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-ink-600 hover:bg-slate-100/80 hover:text-ink-900 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+      <i data-lucide="audio-lines" class="w-[17px] h-[17px] text-ink-400 group-hover:text-ink-700"></i>沉浸面试<span class="ml-auto text-[11px] text-ink-400">三轮 · 语音</span>
+    </a>
+    <a href="#" class="group flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-ink-600 hover:bg-slate-100/80 hover:text-ink-900 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+      <i data-lucide="timer" class="w-[17px] h-[17px] text-ink-400 group-hover:text-ink-700"></i>完整模拟<span class="ml-auto num text-[11px] text-ink-400">15/30/45′</span>
+    </a>
+    <a href="#" class="group flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-ink-600 hover:bg-slate-100/80 hover:text-ink-900 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+      <i data-lucide="swords" class="w-[17px] h-[17px] text-ink-400 group-hover:text-ink-700"></i>情境挑战<span class="ml-auto num text-[11px] text-ink-400">11 岗 · 33 例</span>
+    </a>
+
+    <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium text-ink-400 tracking-wider">准备</div>
+    <a href="#" class="group flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-ink-600 hover:bg-slate-100/80 hover:text-ink-900 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+      <i data-lucide="network" class="w-[17px] h-[17px] text-ink-400 group-hover:text-ink-700"></i>简历深挖地图<span class="ml-auto num text-[11px] text-ink-400">9/14</span>
+    </a>
+    <a href="#" class="group flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-ink-600 hover:bg-slate-100/80 hover:text-ink-900 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+      <i data-lucide="library" class="w-[17px] h-[17px] text-ink-400 group-hover:text-ink-700"></i>经历素材库<span class="ml-auto num text-[11px] text-ink-400">12</span>
+    </a>
+
+    <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium text-ink-400 tracking-wider">成长</div>
+    <a href="#" class="group flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-ink-600 hover:bg-slate-100/80 hover:text-ink-900 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+      <i data-lucide="trending-up" class="w-[17px] h-[17px] text-ink-400 group-hover:text-ink-700"></i>成长记录
+    </a>
+    <a href="#review" class="group flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-ink-600 hover:bg-slate-100/80 hover:text-ink-900 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+      <i data-lucide="repeat-2" class="w-[17px] h-[17px] text-ink-400 group-hover:text-ink-700"></i>复习清单<span id="navReviewBadge" class="ml-auto num min-w-[20px] h-5 px-1.5 grid place-items-center rounded-full bg-brand-600 text-white text-[11px] font-medium">3</span>
+    </a>
+    <a href="#" class="group flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-ink-600 hover:bg-slate-100/80 hover:text-ink-900 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+      <i data-lucide="ruler" class="w-[17px] h-[17px] text-ink-400 group-hover:text-ink-700"></i>评分标准
+    </a>
+  </nav>
+
+  <div class="shrink-0 p-3 border-t border-line space-y-1">
+    <button id="aiStatus" class="w-full text-left rounded-xl border border-line bg-white px-3 py-2.5 hover:border-slate-300 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100" aria-live="polite" title="点击切换演示：已连接 / 离线练习">
+      <div class="flex items-center gap-2">
+        <span id="aiDot" class="live-dot relative w-2 h-2 rounded-full bg-emerald-500 text-emerald-500"></span>
+        <span id="aiTitle" class="text-[12.5px] font-medium text-ink-900">阶跃 Step 已连接</span>
+        <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 ml-auto text-ink-400"></i>
+      </div>
+      <div id="aiSub" class="mt-0.5 pl-4 text-[11.5px] text-ink-400">实时语音 · 延迟 <span class="num">186ms</span></div>
+    </button>
+    <a href="#" class="group flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13.5px] text-ink-600 hover:bg-slate-100/80 hover:text-ink-900 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+      <i data-lucide="sliders-horizontal" class="w-[17px] h-[17px] text-ink-400 group-hover:text-ink-700"></i>模型设置
+    </a>
+    <a href="#" class="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-slate-100/80 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+      <span class="w-8 h-8 shrink-0 rounded-full bg-gradient-to-br from-brand-100 to-violet-100 text-brand-700 grid place-items-center text-[13px] font-semibold ring-1 ring-brand-200/60">林</span>
+      <span class="min-w-0 leading-tight">
+        <span class="block text-[13px] font-medium text-ink-900">林澄</span>
+        <span class="block text-[11.5px] text-ink-400 truncate">后端工程师 · 求职中</span>
+      </span>
+      <i data-lucide="settings" class="w-4 h-4 ml-auto text-ink-400"></i>
+    </a>
+  </div>
+</aside>
+
+<!-- ============ Main ============ -->
+<main class="lg:pl-[260px] min-w-0">
+  <div class="max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-10 pt-6 lg:pt-8 pb-16">
+
+    <!-- Header -->
+    <section class="reveal flex flex-col md:flex-row md:items-end gap-4 md:gap-6 justify-between" style="--d:0ms">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 text-[12.5px] text-ink-400">
+          <span class="num">11月18日</span><span class="w-1 h-1 rounded-full bg-ink-300"></span><span>星期三</span><span class="w-1 h-1 rounded-full bg-ink-300"></span><span>本周已练习 <span class="num text-ink-600 font-medium">4</span> 天</span>
+        </div>
+        <h1 class="mt-2 text-[26px] sm:text-[30px] font-semibold tracking-tight leading-tight">下午好，林澄</h1>
+        <p class="mt-2 flex items-start gap-2 text-[14px] text-ink-600 max-w-[640px]">
+          <i data-lucide="lightbulb" class="w-4 h-4 mt-[3px] shrink-0 text-amber-500"></i>
+          <span>今日建议：被追问「为什么」时，先用一句话给结论，再给 2–3 个依据——比按时间顺序复述更容易让面试官跟上。</span>
+        </p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="../index.html" class="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-line bg-white/80 text-[13px] font-medium text-ink-500 hover:border-slate-300 hover:text-ink-900 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100" title="返回澄镜 v2 样稿总览">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i><span>样稿总览</span>
+        </a>
+        <button class="hidden md:grid w-10 h-10 place-items-center rounded-xl border border-line bg-white text-ink-600 hover:text-ink-900 hover:border-slate-300 transition-colors relative focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100" aria-label="通知">
+          <i data-lucide="bell" class="w-[18px] h-[18px]"></i><span class="absolute top-2.5 right-2.5 w-1.5 h-1.5 rounded-full bg-rose-500 ring-2 ring-white"></span>
+        </button>
+        <a href="#" class="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-line bg-white text-[13.5px] font-medium text-ink-700 hover:border-slate-300 hover:text-ink-900 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+          <i data-lucide="file-up" class="w-4 h-4"></i>更新简历
+        </a>
+      </div>
+    </section>
+
+    <!-- Row 1: Hero + Recommendation -->
+    <section class="mt-7 grid grid-cols-1 xl:grid-cols-12 gap-5">
+      <!-- Hero -->
+      <article class="reveal xl:col-span-8 min-w-0 relative overflow-hidden rounded-2xl bg-white border border-line shadow-card" style="--d:40ms">
+        <div class="dot-grid absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+        <div class="absolute -top-24 -right-20 w-[360px] h-[360px] rounded-full bg-gradient-to-br from-brand-200/50 via-violet-200/40 to-transparent blur-3xl pointer-events-none" aria-hidden="true"></div>
+
+        <div class="relative p-5 sm:p-7">
+          <div class="flex items-start gap-6">
+            <div class="min-w-0 flex-1">
+              <div class="inline-flex items-center gap-1.5 h-6 px-2 rounded-full bg-brand-50 text-brand-700 text-[12px] font-medium ring-1 ring-brand-100">
+                <i data-lucide="audio-lines" class="w-3.5 h-3.5"></i>沉浸面试 · 三轮 AI 面试官
+              </div>
+              <h2 class="mt-3 text-[22px] sm:text-[24px] font-semibold tracking-tight">开始一场沉浸面试</h2>
+              <p class="mt-1.5 text-[14px] text-ink-500">实时语音对话，面试官会基于你的简历持续追问，结束后生成逐题复盘。</p>
+              <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px]">
+                <span class="text-ink-400">目标岗位</span>
+                <span class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-slate-50 border border-line font-medium text-ink-800">
+                  <i data-lucide="server" class="w-3.5 h-3.5 text-ink-500"></i>后端工程师 · 中级
+                </span>
+                <button class="text-brand-600 hover:text-brand-700 font-medium hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100 rounded">更换</button>
+              </div>
+            </div>
+            <!-- mini orb -->
+            <div class="hidden sm:block relative w-[104px] h-[104px] shrink-0 mt-1" aria-hidden="true">
+              <div class="mini-orb-halo absolute -inset-3 rounded-full"></div>
+              <div class="mini-orb absolute inset-2 rounded-full"></div>
+            </div>
+          </div>
+
+          <!-- Rounds -->
+          <ol class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5" aria-label="三轮面试">
+            <li class="relative rounded-xl border border-line bg-white/80 backdrop-blur p-3.5 hover:border-brand-200 hover:shadow-lift transition-all duration-200">
+              <div class="flex items-center gap-2">
+                <span class="num w-6 h-6 rounded-full bg-emerald-50 text-emerald-600 grid place-items-center text-[12px] font-semibold ring-1 ring-emerald-100"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
+                <span class="text-[13.5px] font-medium">一面</span><span class="text-[13.5px] text-ink-500">技术基础</span>
+              </div>
+              <p class="mt-2 text-[12px] text-ink-400 pl-8"><span class="num">6</span> 题 · 上次 <span class="num text-ink-600">76</span> 分</p>
+            </li>
+            <li class="relative rounded-xl border border-brand-200 bg-brand-50/50 p-3.5 ring-4 ring-brand-50 hover:shadow-lift transition-all duration-200">
+              <div class="flex items-center gap-2">
+                <span class="num w-6 h-6 rounded-full bg-brand-600 text-white grid place-items-center text-[12px] font-semibold">2</span>
+                <span class="text-[13.5px] font-medium">二面</span><span class="text-[13.5px] text-ink-500">方案取舍</span>
+                <span class="ml-auto text-[11px] font-medium text-brand-700">进行中</span>
+              </div>
+              <p class="mt-2 text-[12px] text-ink-400 pl-8">沈言 · 严谨 · 已答 <span class="num text-ink-600">3/6</span></p>
+            </li>
+            <li class="relative rounded-xl border border-line bg-white/80 backdrop-blur p-3.5 hover:border-brand-200 hover:shadow-lift transition-all duration-200">
+              <div class="flex items-center gap-2">
+                <span class="num w-6 h-6 rounded-full bg-slate-100 text-ink-500 grid place-items-center text-[12px] font-semibold">3</span>
+                <span class="text-[13.5px] font-medium">三面</span><span class="text-[13.5px] text-ink-500">动机成长</span>
+              </div>
+              <p class="mt-2 text-[12px] text-ink-400 pl-8"><span class="num">4</span> 题 · 约 <span class="num">10</span> 分钟</p>
+            </li>
+          </ol>
+
+          <div class="mt-6 flex flex-col sm:flex-row sm:items-center gap-3">
+            <a href="./room.html" class="group inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-gradient-to-r from-brand-600 to-violet-600 text-white text-[14px] font-medium shadow-brand hover:brightness-[1.08] active:translate-y-px transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-200">
+              <i data-lucide="mic" class="w-4 h-4"></i>开始面试
+              <i data-lucide="arrow-right" class="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5"></i>
+            </a>
+            <a href="./room.html" class="group inline-flex items-center gap-3 h-11 pl-4 pr-3 rounded-xl border border-line bg-white text-[13.5px] hover:border-slate-300 hover:bg-slate-50/60 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100 min-w-0">
+              <i data-lucide="history" class="w-4 h-4 text-ink-500 shrink-0"></i>
+              <span class="font-medium text-ink-800 whitespace-nowrap">继续上次面试</span>
+              <span class="hidden sm:inline-flex items-center gap-2 text-ink-400 whitespace-nowrap">
+                <span class="w-px h-4 bg-line"></span>二面进行中 · 已答 <span class="num text-ink-600">3/6</span>
+                <span class="w-12 h-1.5 rounded-full bg-slate-100 overflow-hidden"><span class="block h-full w-1/2 rounded-full bg-brand-500"></span></span>
+              </span>
+              <span class="sm:hidden text-ink-400 num text-[12px]">3/6</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-ink-400 ml-auto shrink-0 transition-transform group-hover:translate-x-0.5"></i>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Recommendation -->
+      <article class="reveal xl:col-span-4 min-w-0 rounded-2xl bg-white border border-line shadow-card p-5 sm:p-6 flex flex-col" style="--d:80ms">
+        <div class="flex items-center justify-between">
+          <div class="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-violet-700">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>推荐下一步
+          </div>
+          <span class="text-[11.5px] text-ink-400">约 <span class="num">5</span> 分钟</span>
+        </div>
+        <h3 class="mt-3 text-[17px] font-semibold tracking-tight">把这个细节讲深一点</h3>
+        <blockquote class="mt-3 relative rounded-xl bg-slate-50 border border-line p-3.5 pl-4 text-[13.5px] leading-relaxed text-ink-700">
+          <span class="absolute left-0 top-3 bottom-3 w-[3px] rounded-r bg-gradient-to-b from-brand-500 to-violet-500"></span>
+          你提到<mark class="bg-brand-50 text-brand-700 rounded px-1 py-px">「商品列表接口 P99 从 <span class="num">800ms</span> 降到 <span class="num">120ms</span>」</mark>，你本人承担了哪一项关键动作？
+        </blockquote>
+        <p class="mt-3 text-[12.5px] text-ink-500 leading-relaxed">上次回答以团队视角为主，个人贡献只占约 <span class="num">20%</span> 篇幅。面试官通常会在这里连续追问 2–3 层。</p>
+        <div class="mt-3 flex flex-wrap gap-1.5">
+          <span class="h-6 px-2 inline-flex items-center rounded-md bg-white border border-line text-[11.5px] text-ink-600">简历深挖地图</span>
+          <span class="h-6 px-2 inline-flex items-center rounded-md bg-white border border-line text-[11.5px] text-ink-600">节点 · 性能优化</span>
+          <span class="h-6 px-2 inline-flex items-center rounded-md bg-amber-50 border border-amber-100 text-[11.5px] text-amber-700">个人贡献待讲清</span>
+        </div>
+        <div class="flex-1"></div>
+        <a href="./room.html" class="mt-5 group inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-ink-900 text-white text-[13.5px] font-medium hover:bg-slate-800 active:translate-y-px transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-300">
+          <i data-lucide="target" class="w-4 h-4"></i>练习这个节点
+          <i data-lucide="arrow-right" class="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5"></i>
+        </a>
+      </article>
+    </section>
+
+    <!-- Row 2: Stats -->
+    <section class="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5" aria-label="数据概览">
+      <div class="reveal min-w-0 rounded-2xl bg-white border border-line shadow-card p-4 sm:p-5 hover:shadow-lift transition-shadow duration-200" style="--d:120ms">
+        <div class="flex items-center justify-between">
+          <span class="text-[12.5px] text-ink-500">累计作答</span>
+          <span class="w-7 h-7 rounded-lg bg-brand-50 text-brand-600 grid place-items-center"><i data-lucide="message-square-text" class="w-4 h-4"></i></span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1"><span class="num text-[28px] font-semibold">46</span><span class="text-[13px] text-ink-500">次</span></div>
+        <div class="mt-1 text-[12px] text-ink-400 truncate"><span class="text-emerald-600 font-medium num">+6</span> 较上周</div>
+      </div>
+      <div class="reveal min-w-0 rounded-2xl bg-white border border-line shadow-card p-4 sm:p-5 hover:shadow-lift transition-shadow duration-200" style="--d:150ms">
+        <div class="flex items-center justify-between">
+          <span class="text-[12.5px] text-ink-500">经历素材</span>
+          <span class="w-7 h-7 rounded-lg bg-violet-50 text-violet-600 grid place-items-center"><i data-lucide="library" class="w-4 h-4"></i></span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1"><span class="num text-[28px] font-semibold">12</span><span class="text-[13px] text-ink-500">条</span></div>
+        <div class="mt-1 text-[12px] text-ink-400 truncate"><span class="num">3</span> 条可补充量化结果</div>
+      </div>
+      <div class="reveal min-w-0 rounded-2xl bg-white border border-line shadow-card p-4 sm:p-5 hover:shadow-lift transition-shadow duration-200" style="--d:180ms">
+        <div class="flex items-center justify-between">
+          <span class="text-[12.5px] text-ink-500 leading-snug">已独立讲清能力节点</span>
+          <span class="w-7 h-7 shrink-0 rounded-lg bg-emerald-50 text-emerald-600 grid place-items-center"><i data-lucide="circle-check-big" class="w-4 h-4"></i></span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1"><span class="num text-[28px] font-semibold">9</span><span class="num text-[15px] text-ink-400">/14</span></div>
+        <div class="mt-2.5 h-1.5 rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-valuenow="9" aria-valuemin="0" aria-valuemax="14"><div class="h-full w-[64%] rounded-full bg-gradient-to-r from-emerald-400 to-emerald-500"></div></div>
+      </div>
+      <a href="#review" class="reveal group min-w-0 rounded-2xl bg-white border border-line shadow-card p-4 sm:p-5 hover:shadow-lift hover:border-brand-200 transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100" style="--d:210ms">
+        <div class="flex items-center justify-between">
+          <span class="text-[12.5px] text-ink-500">今日待复习</span>
+          <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 grid place-items-center"><i data-lucide="repeat-2" class="w-4 h-4"></i></span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1"><span id="statReview" class="num text-[28px] font-semibold">3</span><span class="text-[13px] text-ink-500">题</span></div>
+        <div class="mt-1 text-[12px] text-brand-600 font-medium inline-flex items-center gap-1">去复习<i data-lucide="arrow-right" class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"></i></div>
+      </a>
+    </section>
+
+    <!-- Row 3: Charts -->
+    <section class="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <article class="reveal lg:col-span-5 min-w-0 rounded-2xl bg-white border border-line shadow-card p-5 sm:p-6" style="--d:240ms">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h3 class="text-[15px] font-semibold tracking-tight">六维能力</h3>
+            <p class="mt-0.5 text-[12.5px] text-ink-400">基于近 <span class="num">6</span> 场面试的加权评估 · <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>待加强</span></p>
+          </div>
+          <a href="#" class="text-[12.5px] text-ink-500 hover:text-ink-900 inline-flex items-center gap-1 rounded focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">评分标准<i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
+        </div>
+        <div class="mt-3 flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-4">
+          <div class="relative w-full max-w-[260px] aspect-square shrink-0">
+            <div id="radarSkel" class="absolute inset-6 rounded-full skeleton"></div>
+            <svg id="radar" viewBox="0 0 300 300" class="w-full h-full overflow-visible" role="img" aria-label="六维能力雷达图：专业深度72，问题拆解65，表达结构80，岗位匹配70，反思成长58，沟通互动76"></svg>
+          </div>
+          <ul id="radarLegend" class="w-full grid grid-cols-2 sm:grid-cols-1 lg:grid-cols-2 xl:grid-cols-1 gap-x-4 gap-y-2 text-[13px]"></ul>
+        </div>
+      </article>
+
+      <article class="reveal lg:col-span-7 min-w-0 rounded-2xl bg-white border border-line shadow-card p-5 sm:p-6 flex flex-col" style="--d:270ms">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h3 class="text-[15px] font-semibold tracking-tight">综合分趋势</h3>
+            <p class="mt-0.5 text-[12.5px] text-ink-400">近 <span class="num">6</span> 场 · 满分 <span class="num">100</span></p>
+          </div>
+          <div class="text-right">
+            <div class="flex items-baseline justify-end gap-2"><span class="num text-[28px] font-semibold leading-none">74</span>
+              <span class="inline-flex items-center gap-0.5 h-5 px-1.5 rounded-md bg-emerald-50 text-emerald-700 text-[11.5px] font-medium num"><i data-lucide="trending-up" class="w-3 h-3"></i>+16</span></div>
+            <div class="mt-1 text-[11.5px] text-ink-400">较首场</div>
+          </div>
+        </div>
+        <div class="relative mt-4 flex-1 min-h-[220px]">
+          <div id="trendSkel" class="absolute inset-0 rounded-xl skeleton"></div>
+          <svg id="trend" viewBox="0 0 600 240" preserveAspectRatio="none" class="absolute inset-0 w-full h-full" role="img" aria-label="近6场综合分：58、63、61、68、71、74"></svg>
+          <div id="trendTip" class="pointer-events-none absolute -translate-x-1/2 -translate-y-full opacity-0 transition-opacity duration-150 rounded-lg bg-ink-900 text-white text-[12px] px-2.5 py-1.5 shadow-pop whitespace-nowrap"></div>
+        </div>
+        <div id="trendX" class="mt-2 grid grid-cols-6 text-[11.5px] text-ink-400 num"></div>
+      </article>
+    </section>
+
+    <!-- Row 4: Recent + Review -->
+    <section class="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <article class="reveal lg:col-span-7 min-w-0 rounded-2xl bg-white border border-line shadow-card" style="--d:300ms">
+        <div class="flex items-center justify-between px-5 sm:px-6 pt-5 pb-3">
+          <h3 class="text-[15px] font-semibold tracking-tight">最近练习</h3>
+          <a href="#" class="text-[12.5px] text-ink-500 hover:text-ink-900 inline-flex items-center gap-1 rounded focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">全部记录<i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></a>
+        </div>
+        <ul class="px-2 sm:px-3 pb-3">
+          <li>
+            <a href="./room.html" class="group flex items-center gap-3 sm:gap-4 rounded-xl px-3 py-3 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+              <span class="w-9 h-9 shrink-0 rounded-xl bg-brand-50 text-brand-600 grid place-items-center ring-1 ring-brand-100"><i data-lucide="audio-lines" class="w-[18px] h-[18px]"></i></span>
+              <span class="min-w-0 flex-1">
+                <span class="flex items-center gap-2 min-w-0"><span class="shrink-0 h-5 px-1.5 rounded bg-brand-50 text-brand-700 text-[11px] font-medium inline-flex items-center">沉浸面试</span><span class="truncate text-[13.5px] font-medium">后端工程师 · 二面 方案取舍</span></span>
+                <span class="mt-1 block text-[12px] text-ink-400 truncate">今天 <span class="num">14:20</span> · 已答 <span class="num">3/6</span> · 沈言</span>
+              </span>
+              <span class="hidden sm:block w-16 h-1.5 rounded-full bg-slate-100 overflow-hidden"><span class="block h-full w-1/2 bg-brand-500 rounded-full"></span></span>
+              <span class="shrink-0 inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-brand-600 text-white text-[12.5px] font-medium group-hover:bg-brand-700 transition-colors">继续</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="group flex items-center gap-3 sm:gap-4 rounded-xl px-3 py-3 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+              <span class="w-9 h-9 shrink-0 rounded-xl bg-sky-50 text-sky-600 grid place-items-center ring-1 ring-sky-100"><i data-lucide="crosshair" class="w-[18px] h-[18px]"></i></span>
+              <span class="min-w-0 flex-1">
+                <span class="flex items-center gap-2 min-w-0"><span class="shrink-0 h-5 px-1.5 rounded bg-sky-50 text-sky-700 text-[11px] font-medium inline-flex items-center">专项练习</span><span class="truncate text-[13.5px] font-medium">缓存一致性 · 三层追问</span></span>
+                <span class="mt-1 block text-[12px] text-ink-400 truncate">昨天 <span class="num">21:05</span> · <span class="num">4</span> 题 · 用时 <span class="num">11</span> 分钟</span>
+              </span>
+              <span class="num shrink-0 text-[15px] font-semibold">78<span class="text-[11px] text-ink-400 font-normal ml-0.5">分</span></span>
+              <span class="shrink-0 inline-flex items-center h-8 px-3 rounded-lg border border-line text-[12.5px] font-medium text-ink-700 group-hover:border-slate-300 group-hover:bg-white transition-colors">复盘</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="group flex items-center gap-3 sm:gap-4 rounded-xl px-3 py-3 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+              <span class="w-9 h-9 shrink-0 rounded-xl bg-amber-50 text-amber-600 grid place-items-center ring-1 ring-amber-100"><i data-lucide="swords" class="w-[18px] h-[18px]"></i></span>
+              <span class="min-w-0 flex-1">
+                <span class="flex items-center gap-2 min-w-0"><span class="shrink-0 h-5 px-1.5 rounded bg-amber-50 text-amber-700 text-[11px] font-medium inline-flex items-center">情境挑战</span><span class="truncate text-[13.5px] font-medium">大促零点，支付回调重复入账</span></span>
+                <span class="mt-1 block text-[12px] text-ink-400 truncate"><span class="num">11月15日</span> · 后端工程师 · 案例 <span class="num">07</span></span>
+              </span>
+              <span class="num shrink-0 text-[15px] font-semibold">71<span class="text-[11px] text-ink-400 font-normal ml-0.5">分</span></span>
+              <span class="shrink-0 inline-flex items-center h-8 px-3 rounded-lg border border-line text-[12.5px] font-medium text-ink-700 group-hover:border-slate-300 group-hover:bg-white transition-colors">复盘</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="group flex items-center gap-3 sm:gap-4 rounded-xl px-3 py-3 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">
+              <span class="w-9 h-9 shrink-0 rounded-xl bg-emerald-50 text-emerald-600 grid place-items-center ring-1 ring-emerald-100"><i data-lucide="timer" class="w-[18px] h-[18px]"></i></span>
+              <span class="min-w-0 flex-1">
+                <span class="flex items-center gap-2 min-w-0"><span class="shrink-0 h-5 px-1.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-medium inline-flex items-center">完整模拟</span><span class="truncate text-[13.5px] font-medium">30 分钟 · 后端综合</span></span>
+                <span class="mt-1 block text-[12px] text-ink-400 truncate"><span class="num">11月13日</span> · <span class="num">8</span> 题逐题 · 用时 <span class="num">29:41</span></span>
+              </span>
+              <span class="num shrink-0 text-[15px] font-semibold">74<span class="text-[11px] text-ink-400 font-normal ml-0.5">分</span></span>
+              <span class="shrink-0 inline-flex items-center h-8 px-3 rounded-lg border border-line text-[12.5px] font-medium text-ink-700 group-hover:border-slate-300 group-hover:bg-white transition-colors">复盘</span>
+            </a>
+          </li>
+        </ul>
+      </article>
+
+      <article id="review" class="reveal lg:col-span-5 min-w-0 rounded-2xl bg-white border border-line shadow-card flex flex-col scroll-mt-20" style="--d:330ms">
+        <div class="flex items-center justify-between px-5 sm:px-6 pt-5 pb-3">
+          <div>
+            <h3 class="text-[15px] font-semibold tracking-tight">今日复习清单</h3>
+            <p class="mt-0.5 text-[12px] text-ink-400">间隔重复 · <span class="num">1 / 3 / 7</span> 天</p>
+          </div>
+          <span id="reviewCount" class="num text-[12px] text-ink-500 h-6 px-2 rounded-full bg-slate-50 border border-line inline-flex items-center">0/3 已完成</span>
+        </div>
+        <ul id="reviewList" class="px-2 sm:px-3 pb-2 flex-1">
+          <li class="review-item">
+            <label class="flex items-start gap-3 rounded-xl px-3 py-3 hover:bg-slate-50 cursor-pointer transition-colors">
+              <input type="checkbox" class="chk sr-only">
+              <span class="chk-ui mt-0.5 w-[18px] h-[18px] shrink-0 rounded-md border-[1.5px] border-slate-300 bg-white grid place-items-center transition-colors duration-150">
+                <svg class="w-3 h-3 text-white opacity-0 scale-50 transition-all duration-150" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.5 9.5 3.5"/></svg>
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="review-title block text-[13.5px] font-medium leading-snug transition-colors">缓存击穿、穿透与雪崩的区别，你在项目里分别怎么防？</span>
+                <span class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px]">
+                  <span class="h-5 px-1.5 inline-flex items-center rounded bg-brand-50 text-brand-700 font-medium">第 <span class="num mx-0.5">2</span> 次复习</span>
+                  <span class="text-ink-400">间隔 <span class="num">3</span> 天 · 上次 <span class="num">62</span> 分</span>
+                </span>
+              </span>
+            </label>
+          </li>
+          <li class="review-item">
+            <label class="flex items-start gap-3 rounded-xl px-3 py-3 hover:bg-slate-50 cursor-pointer transition-colors">
+              <input type="checkbox" class="chk sr-only">
+              <span class="chk-ui mt-0.5 w-[18px] h-[18px] shrink-0 rounded-md border-[1.5px] border-slate-300 bg-white grid place-items-center transition-colors duration-150">
+                <svg class="w-3 h-3 text-white opacity-0 scale-50 transition-all duration-150" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.5 9.5 3.5"/></svg>
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="review-title block text-[13.5px] font-medium leading-snug transition-colors">为什么联合索引选了 (category_id, status, updated_at) 这个顺序？</span>
+                <span class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px]">
+                  <span class="h-5 px-1.5 inline-flex items-center rounded bg-slate-100 text-ink-600 font-medium">第 <span class="num mx-0.5">1</span> 次复习</span>
+                  <span class="text-ink-400">间隔 <span class="num">1</span> 天 · 上次 <span class="num">55</span> 分</span>
+                </span>
+              </span>
+            </label>
+          </li>
+          <li class="review-item">
+            <label class="flex items-start gap-3 rounded-xl px-3 py-3 hover:bg-slate-50 cursor-pointer transition-colors">
+              <input type="checkbox" class="chk sr-only">
+              <span class="chk-ui mt-0.5 w-[18px] h-[18px] shrink-0 rounded-md border-[1.5px] border-slate-300 bg-white grid place-items-center transition-colors duration-150">
+                <svg class="w-3 h-3 text-white opacity-0 scale-50 transition-all duration-150" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.5 9.5 3.5"/></svg>
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="review-title block text-[13.5px] font-medium leading-snug transition-colors">讲一次你推动团队接受一个技术决策的经历</span>
+                <span class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px]">
+                  <span class="h-5 px-1.5 inline-flex items-center rounded bg-violet-50 text-violet-700 font-medium">第 <span class="num mx-0.5">3</span> 次复习</span>
+                  <span class="text-ink-400">间隔 <span class="num">7</span> 天 · 上次 <span class="num">70</span> 分</span>
+                </span>
+              </span>
+            </label>
+          </li>
+        </ul>
+        <!-- empty state -->
+        <div id="reviewEmpty" class="hidden flex-1 flex-col items-center justify-center text-center px-6 py-8">
+          <div class="relative w-14 h-14 rounded-2xl bg-emerald-50 ring-1 ring-emerald-100 grid place-items-center">
+            <i data-lucide="party-popper" class="w-6 h-6 text-emerald-600"></i>
+          </div>
+          <p class="mt-3 text-[14px] font-medium">今日复习已完成</p>
+          <p class="mt-1 text-[12.5px] text-ink-400">下一批 <span class="num">2</span> 题将在 <span class="num">11月19日</span> 出现。</p>
+          <button id="reviewReset" class="mt-3 text-[12.5px] text-brand-600 hover:underline underline-offset-4 rounded focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100">撤销</button>
+        </div>
+        <div class="px-5 sm:px-6 py-3.5 border-t border-line flex items-center justify-between">
+          <span class="text-[12px] text-ink-400">预计 <span class="num">12</span> 分钟 · 口述作答</span>
+          <button class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-brand-50 text-brand-700 text-[12.5px] font-medium hover:bg-brand-100 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100"><i data-lucide="play" class="w-3.5 h-3.5"></i>开始复习</button>
+        </div>
+      </article>
+    </section>
+
+    <footer class="mt-10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px] text-ink-400">
+      <span>澄镜 · 把真实经历，讲清楚。</span>
+      <span class="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
+        <span>数据仅保存在本机 · 视觉样稿 v2 / Clarity</span>
+        <span class="text-ink-300" aria-hidden="true">·</span>
+        <a href="../index.html" class="inline-flex items-center gap-1 text-ink-500 hover:text-brand-600 font-medium transition-colors rounded focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100"><i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>返回样稿总览</a>
+      </span>
+    </footer>
+  </div>
+</main>
+
+<!-- ============ Command palette ============ -->
+<div id="cmd" class="fixed inset-0 z-[60] hidden" role="dialog" aria-modal="true" aria-label="搜索或跳转">
+  <div data-close-cmd class="absolute inset-0 bg-slate-900/25 backdrop-blur-[2px]"></div>
+  <div class="relative mx-auto mt-[12vh] w-[calc(100%-2rem)] max-w-[560px] rounded-2xl bg-white shadow-pop ring-1 ring-line overflow-hidden">
+    <div class="flex items-center gap-2.5 px-4 h-12 border-b border-line">
+      <i data-lucide="search" class="w-4 h-4 text-ink-400"></i>
+      <input id="cmdInput" class="flex-1 min-w-0 bg-transparent outline-none text-[14px] placeholder:text-ink-400" placeholder="搜索功能、题目或经历素材…">
+      <kbd class="num text-[10.5px] text-ink-400 border border-line rounded px-1.5 py-px">Esc</kbd>
+    </div>
+    <ul id="cmdList" class="max-h-[320px] overflow-y-auto p-2 text-[13.5px]"></ul>
+  </div>
+</div>
+
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+(function () {
+  'use strict';
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (window.lucide && lucide.createIcons) { lucide.createIcons(); }
+
+  /* ---------- mobile drawer ---------- */
+  var sidebar = document.getElementById('sidebar');
+  var scrim = document.getElementById('scrim');
+  var menuBtn = document.getElementById('menuBtn');
+  function setDrawer(open) {
+    sidebar.classList.toggle('-translate-x-full', !open);
+    scrim.classList.toggle('opacity-0', !open);
+    scrim.classList.toggle('pointer-events-none', !open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  }
+  menuBtn.addEventListener('click', function () { setDrawer(sidebar.classList.contains('-translate-x-full')); });
+  scrim.addEventListener('click', function () { setDrawer(false); });
+
+  /* ---------- AI status demo toggle ---------- */
+  var online = true;
+  document.getElementById('aiStatus').addEventListener('click', function () {
+    online = !online;
+    var dot = document.getElementById('aiDot');
+    dot.className = 'live-dot relative w-2 h-2 rounded-full ' + (online ? 'bg-emerald-500 text-emerald-500' : 'bg-amber-400 text-amber-400');
+    document.getElementById('aiTitle').textContent = online ? '阶跃 Step 已连接' : '离线练习';
+    document.getElementById('aiSub').innerHTML = online ? '实时语音 · 延迟 <span class="num">186ms</span>' : '本地题库与评分规则 · 不联网';
+  });
+
+  /* ---------- radar ---------- */
+  var dims = [
+    { k: '专业深度', v: 72 }, { k: '问题拆解', v: 65 }, { k: '表达结构', v: 80 },
+    { k: '岗位匹配', v: 70 }, { k: '反思成长', v: 58 }, { k: '沟通互动', v: 76 }
+  ];
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    for (var a in attrs) { n.setAttribute(a, attrs[a]); }
+    if (parent) { parent.appendChild(n); }
+    return n;
+  }
+  function drawRadar() {
+    var svg = document.getElementById('radar');
+    var cx = 150, cy = 150, R = 104, n = dims.length;
+    var defs = el('defs', {}, svg);
+    var g = el('linearGradient', { id: 'radarFill', x1: '0', y1: '0', x2: '1', y2: '1' }, defs);
+    el('stop', { offset: '0', 'stop-color': '#6366F1', 'stop-opacity': '.28' }, g);
+    el('stop', { offset: '1', 'stop-color': '#7C3AED', 'stop-opacity': '.16' }, g);
+    function pt(i, r) { var a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; }
+    for (var ring = 1; ring <= 4; ring++) {
+      var pts = [];
+      for (var i = 0; i < n; i++) { pts.push(pt(i, R * ring / 4).join(',')); }
+      el('polygon', { points: pts.join(' '), fill: ring === 4 ? '#FAFAFC' : 'none', stroke: '#E7E9F0', 'stroke-width': '1' }, svg);
+    }
+    for (var j = 0; j < n; j++) { var p = pt(j, R); el('line', { x1: cx, y1: cy, x2: p[0], y2: p[1], stroke: '#EEF0F4', 'stroke-width': '1' }, svg); }
+    // final geometry is static; the grow-in is a pure CSS transform (no rAF dependency)
+    var grp = el('g', { 'class': 'radar-data' }, svg);
+    var ps = [];
+    for (var q = 0; q < n; q++) { ps.push(pt(q, R * dims[q].v / 100).join(',')); }
+    el('polygon', { points: ps.join(' '), fill: 'url(#radarFill)', stroke: '#4F46E5', 'stroke-width': '2', 'stroke-linejoin': 'round' }, grp);
+    for (var d = 0; d < n; d++) {
+      var weak = dims[d].v < 60;
+      var dp = pt(d, R * dims[d].v / 100);
+      el('circle', { cx: dp[0], cy: dp[1], r: '3.5', fill: '#fff', stroke: weak ? '#F59E0B' : '#4F46E5', 'stroke-width': '2' }, grp);
+      var lp = pt(d, R + 22);
+      var t = el('text', { x: lp[0], y: lp[1] + 4, 'text-anchor': 'middle', 'font-size': '12', fill: weak ? '#B45309' : '#475569' }, svg);
+      t.textContent = dims[d].k;
+    }
+
+    var legend = document.getElementById('radarLegend');
+    dims.forEach(function (it) {
+      var weak = it.v < 60;
+      var li = document.createElement('li');
+      li.className = 'min-w-0';
+      li.innerHTML = '<div class="flex items-center justify-between gap-2"><span class="text-ink-600 truncate">' + it.k + (weak ? '<span class="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-amber-400 align-middle" title="待加强"></span>' : '') + '</span><span class="num font-semibold text-ink-900">' + it.v + '</span></div>' +
+        '<div class="mt-1 h-1 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ' + (weak ? 'bg-amber-400' : 'bg-brand-500') + '" style="width:' + it.v + '%"></div></div>';
+      legend.appendChild(li);
+    });
+  }
+
+  /* ---------- trend ---------- */
+  var scores = [58, 63, 61, 68, 71, 74];
+  var dates = ['10/19', '10/26', '11/02', '11/08', '11/13', '11/16'];
+  var kinds = ['完整模拟', '沉浸面试', '情境挑战', '沉浸面试', '完整模拟', '沉浸面试'];
+  function drawTrend() {
+    var svg = document.getElementById('trend');
+    var W = 600, H = 240, padT = 18, padB = 14, padX = 30;
+    var min = 50, max = 80;
+    function x(i) { return padX + i * (W - padX * 2) / (scores.length - 1); }
+    function y(v) { return padT + (1 - (v - min) / (max - min)) * (H - padT - padB); }
+    var defs = el('defs', {}, svg);
+    var g = el('linearGradient', { id: 'areaFill', x1: '0', y1: '0', x2: '0', y2: '1' }, defs);
+    el('stop', { offset: '0', 'stop-color': '#6366F1', 'stop-opacity': '.20' }, g);
+    el('stop', { offset: '1', 'stop-color': '#6366F1', 'stop-opacity': '0' }, g);
+    var lg = el('linearGradient', { id: 'lineStroke', x1: '0', y1: '0', x2: '1', y2: '0' }, defs);
+    el('stop', { offset: '0', 'stop-color': '#4F46E5' }, lg);
+    el('stop', { offset: '1', 'stop-color': '#7C3AED' }, lg);
+    [50, 60, 70, 80].forEach(function (v) {
+      el('line', { x1: 0, x2: W, y1: y(v), y2: y(v), stroke: '#EEF0F4', 'stroke-width': '1', 'stroke-dasharray': v === 50 ? '' : '3 4', 'vector-effect': 'non-scaling-stroke' }, svg);
+    });
+    var pts = scores.map(function (v, i) { return [x(i), y(v)]; });
+    var d = 'M' + pts[0][0] + ',' + pts[0][1];
+    for (var i = 0; i < pts.length - 1; i++) {
+      var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      var c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+      var c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += ' C' + c1x + ',' + c1y + ' ' + c2x + ',' + c2y + ' ' + p2[0] + ',' + p2[1];
+    }
+    el('path', { d: d + ' L' + pts[pts.length - 1][0] + ',' + H + ' L' + pts[0][0] + ',' + H + ' Z', fill: 'url(#areaFill)' }, svg);
+    var line = el('path', { d: d, fill: 'none', stroke: 'url(#lineStroke)', 'stroke-width': '2.5', 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' }, svg);
+    var guide = el('line', { x1: 0, x2: 0, y1: padT - 8, y2: H, stroke: '#C7D2FE', 'stroke-width': '1', 'vector-effect': 'non-scaling-stroke', opacity: '0' }, svg);
+    var tip = document.getElementById('trendTip');
+    var wrap = svg.parentNode;
+    var markers = [];
+    pts.forEach(function (p, i) {
+      var last = i === pts.length - 1;
+      var m = document.createElement('span');
+      m.className = 'absolute w-2.5 h-2.5 -ml-[5px] -mt-[5px] rounded-full bg-white border-2 transition-transform duration-150 ' + (last ? 'border-violet-600 ring-4 ring-violet-100' : 'border-brand-500');
+      m.style.left = (p[0] / W * 100) + '%'; m.style.top = (p[1] / H * 100) + '%';
+      wrap.appendChild(m); markers.push(m);
+    });
+    // hover hit zones
+    var hit = document.createElement('div');
+    hit.className = 'absolute inset-0 grid grid-cols-6';
+    pts.forEach(function (p, i) {
+      var z = document.createElement('div');
+      z.className = 'h-full cursor-crosshair';
+      z.addEventListener('mouseenter', function () {
+        guide.setAttribute('x1', p[0]); guide.setAttribute('x2', p[0]); guide.setAttribute('opacity', '1');
+        markers.forEach(function (mm, k) { mm.style.transform = k === i ? 'scale(1.35)' : ''; });
+        var delta = i === 0 ? '' : (scores[i] - scores[i - 1] >= 0 ? ' <span class="text-emerald-300">+' : ' <span class="text-rose-300">') + (scores[i] - scores[i - 1]) + '</span>';
+        tip.innerHTML = '<span class="text-white/60">' + dates[i] + ' · ' + kinds[i] + '</span><span class="num font-semibold ml-2">' + scores[i] + '</span>' + delta;
+        tip.style.left = Math.min(Math.max(p[0] / W * 100, 14), 86) + '%'; tip.style.top = 'calc(' + (p[1] / H * 100) + '% - 10px)';
+        tip.style.opacity = '1';
+      });
+      hit.appendChild(z);
+    });
+    hit.addEventListener('mouseleave', function () { tip.style.opacity = '0'; guide.setAttribute('opacity', '0'); markers.forEach(function (mm) { mm.style.transform = ''; }); });
+    wrap.appendChild(hit);
+    // x labels: positioned to match point positions (padX inset)
+    var xl = document.getElementById('trendX');
+    xl.className = 'relative mt-2 h-4 text-[11.5px] text-ink-400 num';
+    dates.forEach(function (dt, i) {
+      var s = document.createElement('span');
+      s.className = 'absolute -translate-x-1/2' + (i === dates.length - 1 ? ' text-ink-700 font-medium' : '');
+      s.style.left = (x(i) / W * 100) + '%'; s.textContent = dt; xl.appendChild(s);
+    });
+    // draw-in
+    if (!reduceMotion && line.getTotalLength) {
+      var L = line.getTotalLength();
+      line.style.strokeDasharray = L; line.style.strokeDashoffset = L;
+      line.getBoundingClientRect();
+      line.style.transition = 'stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1)';
+      line.style.strokeDashoffset = '0';
+    }
+  }
+
+  setTimeout(function () {
+    document.getElementById('radarSkel').remove();
+    document.getElementById('trendSkel').remove();
+    drawRadar(); drawTrend();
+  }, reduceMotion ? 0 : 450);
+
+  /* ---------- review list ---------- */
+  var reviewList = document.getElementById('reviewList');
+  var items = Array.prototype.slice.call(reviewList.querySelectorAll('.review-item'));
+  function syncReview() {
+    var done = items.filter(function (li) { return li.querySelector('input').checked; }).length;
+    items.forEach(function (li) { li.classList.toggle('done', li.querySelector('input').checked); });
+    document.getElementById('reviewCount').textContent = done + '/3 已完成';
+    var left = 3 - done;
+    document.getElementById('statReview').textContent = left;
+    var badge = document.getElementById('navReviewBadge');
+    badge.textContent = left; badge.style.visibility = left ? 'visible' : 'hidden';
+    var empty = document.getElementById('reviewEmpty');
+    if (done === 3) {
+      setTimeout(function () { reviewList.classList.add('hidden'); empty.classList.remove('hidden'); empty.classList.add('flex', 'reveal'); }, 260);
+    }
+  }
+  items.forEach(function (li) { li.querySelector('input').addEventListener('change', syncReview); });
+  document.getElementById('reviewReset').addEventListener('click', function () {
+    items.forEach(function (li) { li.querySelector('input').checked = false; });
+    var empty = document.getElementById('reviewEmpty');
+    empty.classList.add('hidden'); empty.classList.remove('flex');
+    reviewList.classList.remove('hidden');
+    syncReview();
+  });
+
+  /* ---------- command palette ---------- */
+  var cmd = document.getElementById('cmd');
+  var cmdInput = document.getElementById('cmdInput');
+  var cmdList = document.getElementById('cmdList');
+  var entries = [
+    { g: '面试', t: '开始沉浸面试', s: '三轮 AI 面试官 · 实时语音', i: 'audio-lines', h: './room.html' },
+    { g: '面试', t: '继续上次面试', s: '二面 方案取舍 · 已答 3/6', i: 'history', h: './room.html' },
+    { g: '面试', t: '完整模拟', s: '15 / 30 / 45 分钟逐题', i: 'timer', h: '#' },
+    { g: '面试', t: '情境挑战', s: '11 个岗位 · 33 个案例', i: 'swords', h: '#' },
+    { g: '准备', t: '简历深挖地图', s: '已讲清 9/14 个能力节点', i: 'network', h: '#' },
+    { g: '准备', t: '经历素材库', s: '12 条经历素材', i: 'library', h: '#' },
+    { g: '成长', t: '复习清单', s: '今日 3 题待复习', i: 'repeat-2', h: '#review' },
+    { g: '成长', t: '评分标准', s: '六维能力评分说明', i: 'ruler', h: '#' },
+    { g: '设置', t: '模型设置', s: '阶跃 Step · 实时语音', i: 'sliders-horizontal', h: '#' },
+    { g: '导航', t: '返回样稿总览', s: '切换 Clarity / Studio / Warm 与形象实验室', i: 'layout-grid', h: '../index.html' }
+  ];
+  var active = 0, shown = [];
+  function renderCmd() {
+    var q = cmdInput.value.trim().toLowerCase();
+    shown = entries.filter(function (e) { return !q || (e.t + e.s + e.g).toLowerCase().indexOf(q) > -1; });
+    active = Math.min(active, Math.max(shown.length - 1, 0));
+    if (!shown.length) {
+      cmdList.innerHTML = '<li class="py-10 text-center text-ink-400 text-[13px]">没有找到「' + q.replace(/[<>&"]/g, '') + '」相关内容</li>';
+      return;
+    }
+    cmdList.innerHTML = shown.map(function (e, i) {
+      return '<li><a href="' + e.h + '" data-idx="' + i + '" class="flex items-center gap-3 px-3 h-12 rounded-lg ' + (i === active ? 'bg-brand-50 text-brand-800' : 'text-ink-700 hover:bg-slate-50') + '">' +
+        '<i data-lucide="' + e.i + '" class="w-4 h-4 ' + (i === active ? 'text-brand-600' : 'text-ink-400') + '"></i>' +
+        '<span class="min-w-0 flex-1"><span class="block font-medium truncate">' + e.t + '</span><span class="block text-[11.5px] text-ink-400 truncate">' + e.s + '</span></span>' +
+        '<span class="text-[11px] text-ink-400">' + e.g + '</span></a></li>';
+    }).join('');
+    if (window.lucide && lucide.createIcons) { lucide.createIcons(); }
+  }
+  function openCmd() { cmd.classList.remove('hidden'); cmdInput.value = ''; active = 0; renderCmd(); setTimeout(function () { cmdInput.focus(); }, 0); setDrawer(false); }
+  function closeCmd() { cmd.classList.add('hidden'); }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-open-cmd]'), function (b) { b.addEventListener('click', openCmd); });
+  cmd.querySelector('[data-close-cmd]').addEventListener('click', closeCmd);
+  cmdList.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { closeCmd(); } });
+  cmdInput.addEventListener('input', function () { active = 0; renderCmd(); });
+  document.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (cmd.classList.contains('hidden')) { openCmd(); } else { closeCmd(); } return; }
+    if (cmd.classList.contains('hidden')) { if (e.key === 'Escape') { setDrawer(false); } return; }
+    if (e.key === 'Escape') { closeCmd(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(active + 1, shown.length - 1); renderCmd(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(active - 1, 0); renderCmd(); }
+    else if (e.key === 'Enter' && shown[active]) { e.preventDefault(); closeCmd(); window.location.href = shown[active].h; }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>澄镜 · 虚拟面试官实验室（Avatar Lab）</title>
+  <link rel="stylesheet" href="lab.css" />
+  <!--
+    依赖已本地化到 ./vendor（three@0.180.0 + @pixiv/three-vrm@3.5.5），离线/内网也能跑。
+    若想改用 CDN，把下面的地址换成：
+      "three": "https://fastly.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+      "three/addons/": "https://fastly.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+      "@pixiv/three-vrm": "https://fastly.jsdelivr.net/npm/@pixiv/three-vrm@3/lib/three-vrm.module.min.js"
+    （本机网络下 cdn.jsdelivr.net 不通，fastly.jsdelivr.net / unpkg.com 可用。）
+  -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.js",
+      "three/addons/": "./vendor/three/addons/",
+      "@pixiv/three-vrm": "./vendor/three-vrm/three-vrm.module.min.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a class="back-link" href="../index.html">← 样稿总览</a>
+      <span class="logo" aria-hidden="true"></span>
+      <strong>澄镜</strong><span class="sep">/</span><span class="brand-sub">虚拟面试官实验室</span>
+    </div>
+    <div class="topmeta"><span id="fps">-- fps</span><span class="badge">Avatar Lab · 原型</span></div>
+  </header>
+
+  <main class="lab">
+    <section class="stage" id="stage" data-mode="vrm" aria-label="面试官形象舞台">
+      <div class="pane pane-vrm" id="paneVrm">
+        <div class="backdrop-vrm" aria-hidden="true"></div>
+        <div class="host" id="vrmHost"></div>
+        <div class="overlay loading" id="vrmLoading" hidden><div class="spinner"></div><span id="vrmLoadingText">加载模型…</span></div>
+        <div class="overlay error" id="vrmError" hidden></div>
+        <div class="pane-label">3D 形象 · VRM</div>
+      </div>
+      <div class="pane pane-orb" id="paneOrb">
+        <div class="host" id="orbHost"></div>
+        <div class="overlay error" id="orbError" hidden></div>
+        <div class="pane-label">抽象光球</div>
+      </div>
+
+      <div class="nametag">
+        <div class="avatar-dot" data-state="idle" id="stateDot"></div>
+        <div><div class="name">沈言 <span>· 二面面试官</span></div><div class="role">方案取舍 · 严谨</div></div>
+      </div>
+      <div class="state-pill" id="statePill">待机</div>
+      <div class="caption" id="caption" hidden></div>
+    </section>
+
+    <aside class="panel" aria-label="控制面板">
+      <section class="group">
+        <h2>形象方案</h2>
+        <div class="seg" role="radiogroup" id="modeSeg">
+          <button data-mode="vrm" class="on" role="radio" aria-checked="true">3D 形象 VRM</button>
+          <button data-mode="orb" role="radio" aria-checked="false">抽象光球</button>
+          <button data-mode="split" role="radio" aria-checked="false">并排对比</button>
+        </div>
+      </section>
+
+      <section class="group" id="modelGroup">
+        <h2>VRM 模型</h2>
+        <select id="modelSelect" aria-label="选择 VRM 模型"></select>
+        <label class="file-btn"><input type="file" id="fileInput" accept=".vrm" />加载本地 .vrm（VRoid Studio 导出）</label>
+        <dl class="info" id="modelInfo"><dt>状态</dt><dd>未加载</dd></dl>
+      </section>
+
+      <section class="group">
+        <h2>面试官状态 <small>快捷键 1–4</small></h2>
+        <div class="grid4" id="stateBtns">
+          <button data-state="idle" class="on">待机<small>idle</small></button>
+          <button data-state="speaking">说话<small>speaking</small></button>
+          <button data-state="listening">倾听<small>listening</small></button>
+          <button data-state="thinking">思考<small>thinking</small></button>
+        </div>
+        <label class="check"><input type="checkbox" id="autoCycle" /> 状态自动轮播（待机→说话→思考→倾听）</label>
+      </section>
+
+      <section class="group">
+        <h2>音频驱动</h2>
+        <div class="grid3" id="srcBtns">
+          <button data-src="demo">▶ 播放示例语音</button>
+          <button data-src="mic">🎙 麦克风驱动</button>
+          <button data-src="sim">∿ 模拟包络</button>
+        </div>
+        <button class="ghost" id="stopBtn">停止音频</button>
+        <p class="hint" id="srcHint">选择一个音频源。示例语音会自动切到「说话」，结束后进入「倾听」；麦克风会切到「倾听」并让形象对你的声音做出反应（切到「说话」可用自己的声音测试口型）。</p>
+      </section>
+
+      <section class="group meters">
+        <h2>实时数据 <small id="srcLabel">无音频</small></h2>
+        <div class="meter big"><span>音量</span><div class="bar"><i id="mLevel"></i></div><b id="mDb">-∞ dB</b></div>
+        <div class="vad" id="vad">● 用户语音（VAD）</div>
+        <div id="visemeMeters"></div>
+        <div class="bands" id="bands" title="频段能量占比：120–400 / 400–900 / 900–1.7k / 1.7–3.2k / 3.2–7k Hz"></div>
+      </section>
+
+      <p class="foot">Lab 仅用于比较方案，形象/口型参数可在 <code>vrm-avatar.js</code>、<code>audio.js</code>、<code>orb.js</code> 中调整。模型许可见 <code>models/LICENSES.md</code>。</p>
+    </aside>
+  </main>
+  <div class="toast" id="toast" hidden></div>
+  <script type="module" src="lab.js"></script>
+</body>
+</html>
