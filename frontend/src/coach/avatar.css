@@ -1,0 +1,149 @@
+/* 澄镜 v2 · 面试官形象选择器与舞台尺寸兼容样式（C 温暖浅色 / D 温暖夜色） */
+
+.av-stage {
+  height: 360px;
+  position: relative;
+  isolation: isolate;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.im-stage > .av-stage,
+.im-stage > .av-companion {
+  height: 375px;
+  margin-top: 8px;
+}
+
+.ri-interviewer-preview .av-companion,
+.os-immersive-preview__stage .av-companion {
+  height: 390px;
+}
+
+.av-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.av-picker button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  border: 1px solid var(--line, #F1E4D6);
+  background: var(--surface, #FFFFFF);
+  padding: 10px 12px;
+  border-radius: 18px;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  min-width: 0;
+  color: var(--ink, #2B211D);
+  cursor: pointer;
+}
+
+.av-picker button:hover {
+  border-color: #FFA587;
+  background: var(--bg-2, #FFF8F1);
+}
+
+.av-picker button[aria-pressed="true"] {
+  background: var(--coral-50, #FFF2EC);
+  border-color: var(--av-color, #FF7A59);
+  box-shadow: 0 8px 20px -14px rgba(255, 122, 89, 0.45);
+}
+
+[data-theme="warm-dark"] .av-picker button,
+[data-theme="ink"] .av-picker button {
+  background: var(--surface, #211B18);
+  border-color: var(--line, #382E29);
+  color: var(--ink, #F7EFE8);
+}
+
+[data-theme="warm-dark"] .av-picker button:hover,
+[data-theme="ink"] .av-picker button:hover {
+  background: #2A221E;
+  border-color: #4A3D36;
+}
+
+[data-theme="warm-dark"] .av-picker button[aria-pressed="true"],
+[data-theme="ink"] .av-picker button[aria-pressed="true"] {
+  background: rgba(255, 131, 100, 0.14);
+  border-color: var(--av-color, #FF8364);
+}
+
+.av-picker img {
+  width: 40px;
+  height: 48px;
+  object-fit: cover;
+  object-position: center 16%;
+  border-radius: 13px;
+  background: rgba(255, 122, 89, 0.08);
+  flex-shrink: 0;
+}
+
+.av-picker strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink, #2B211D);
+}
+
+[data-theme="warm-dark"] .av-picker strong,
+[data-theme="ink"] .av-picker strong {
+  color: var(--ink, #F7EFE8);
+}
+
+.av-picker small {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-3, #9A8A81);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 3px;
+}
+
+.av-picker i {
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--av-color, #FF7A59);
+  margin-left: auto;
+}
+
+.im-stage > .av-picker {
+  margin: 0 0 6px;
+}
+
+.im-stage > .av-picker button {
+  padding: 8px 10px;
+}
+
+.im-stage .av-picker small {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .av-stage,
+  .im-stage > .av-stage,
+  .im-stage > .av-companion,
+  .ri-interviewer-preview .av-companion {
+    height: 300px;
+  }
+  .av-picker {
+    gap: 6px;
+  }
+  .av-picker button {
+    padding: 8px 8px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+  .av-picker img {
+    width: 32px;
+    height: 38px;
+  }
+  .av-picker small,
+  .av-picker i {
+    display: none;
+  }
+}
