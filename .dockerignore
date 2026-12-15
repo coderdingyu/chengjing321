@@ -1,0 +1,11 @@
+.git
+frontend/node_modules
+frontend/dist
+backend/target
+backend/data
+backend/.mvn/apache-maven-*
+eval/out
+**/.env*
+**/*.log
+**/*secret*
+**/__pycache__

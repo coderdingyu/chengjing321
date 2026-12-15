@@ -1,0 +1,58 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: interview-os
+  servlet:
+    multipart:
+      max-file-size: 12MB
+      max-request-size: 12MB
+  datasource:
+    url: ${MYSQL_URL:jdbc:h2:file:./data/interviewos;MODE=MYSQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1}
+    username: ${MYSQL_USER:sa}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: ${MYSQL_DRIVER:org.h2.Driver}
+  h2:
+    console:
+      enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  flyway:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  observations:
+    key-values:
+      application: interview-os
+
+interviewos:
+  public-url: ${PUBLIC_URL:http://127.0.0.1:5173}
+  resume:
+    ocr-command: ${INTERVIEWOS_OCR_COMMAND:}
+    ocr-language: ${INTERVIEWOS_OCR_LANGUAGE:chi_sim+eng}
+  mail:
+    from: ${MAIL_FROM:}
+  model-vault-key: ${MODEL_VAULT_KEY:${interviewos.jwt.secret}}
+  daily-ai-limit: ${DAILY_AI_LIMIT:100}
+  jwt:
+    secret: ${JWT_SECRET:interviewos-dev-secret-change-me-please-32b}
+    expire-hours: 24
+  llm:
+    provider: ${LLM_PROVIDER:stepfun}
+    base-url: ${LLM_BASE_URL:https://api.stepfun.com/v1}
+    api-key: ${LLM_API_KEY:}
+    model: ${LLM_MODEL:step-5-preview}
+    timeout-seconds: ${LLM_TIMEOUT_SECONDS:90}
+    reasoning-effort: ${LLM_REASONING_EFFORT:medium}
+  consent-version: "2026-09-16"
+
+logging:
+  level:
+    com.interviewos: INFO

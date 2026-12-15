@@ -1,0 +1,26 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:itos;MODE=MYSQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+  flyway:
+    enabled: true
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfiguration
+
+interviewos:
+  jwt:
+    secret: test-secret-test-secret-test-32b
+    expire-hours: 2
+  vision:
+    base-url: http://127.0.0.1:9
+    timeout-ms: 50
+  consent-version: "2026-09-16"
+  restore-minutes: 30

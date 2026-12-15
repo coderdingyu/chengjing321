@@ -1,0 +1,20 @@
+server:
+  forward-headers-strategy: framework
+spring:
+  h2:
+    console:
+      enabled: false
+  datasource:
+    url: ${MYSQL_URL}
+    username: ${MYSQL_USER}
+    password: ${MYSQL_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+interviewos:
+  jwt:
+    secret: ${JWT_SECRET}
+  public-url: ${PUBLIC_URL}

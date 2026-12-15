@@ -1,0 +1,19 @@
+/* Tailwind base preflight + Warm Coach / Warm Night design system */
+@import "tailwindcss/base";
+@import "./theme/tokens.css";
+@import "./theme/base.css";
+@import "./theme/components.css";
+@import "./theme/pages.css";
+@import "./theme/content.css";
+@import "./theme/room.css";
+
+/* Legacy modules kept for functional components still reused until Wave 2 completes */
+@import "./coach/coach.css";
+@import "./coach/completion.css";
+@import "./coach/live.css";
+@import "./coach/immersive.css";
+@import "./coach/rounds.css";
+@import "./coach/interviewers.css";
+
+@tailwind components;
+@tailwind utilities;

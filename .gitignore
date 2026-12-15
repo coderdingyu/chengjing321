@@ -1,0 +1,32 @@
+backend/target/
+backend/data/
+backend/data-before-restore-*/
+backend/restore-*/
+backend/.mvn/apache-maven-*/
+frontend/node_modules/
+frontend/dist/
+node_modules/
+data/
+eval/out/
+*.log
+*.mv.db
+*.trace.db
+.env
+.env.*
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+*.tsbuildinfo
+
+# heavy 3D source files (kept locally)
+*.blend
+*.blend1
+design/avatar-concepts/**/modeling/
+design/mockups/v2/avatar-lab/models/*.vrm
+services/digital-human/
+
+# local promo video rendering workspaces (large MP4/WAV/Chrome caches)
+promo-video/
+promo-video-v*/
+
