@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>形象与素材说明 · 澄镜</title>
+<style>
+  :root {
+    --bg: #FFF8F1;
+    --surface: #FFFFFF;
+    --line: #F1E4D6;
+    --ink: #2B211D;
+    --ink-2: #5E4F47;
+    --ink-3: #9A8A81;
+    --coral: #FF7A59;
+    --coral-soft: #FFF2EC;
+    --coral-ink: #C4462A;
+    --mint-soft: #EAF8F2;
+    --mint-ink: #16775A;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171311;
+      --surface: #211B18;
+      --line: #382E29;
+      --ink: #F7EFE8;
+      --ink-2: #C8B7AC;
+      --ink-3: #8E7D73;
+      --coral: #FF8364;
+      --coral-soft: rgba(255, 131, 100, 0.14);
+      --coral-ink: #FFB49E;
+      --mint-soft: rgba(56, 207, 160, 0.14);
+      --mint-ink: #38CFA0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    max-width: 780px;
+    margin: 48px auto;
+    padding: 0 20px 64px;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15.5px/1.8 Inter, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  a { color: var(--coral); text-decoration: none; font-weight: 500; }
+  a:hover { text-decoration: underline; }
+  h1 { font-size: 28px; margin: 0 0 8px; letter-spacing: -0.02em; }
+  .lead { color: var(--ink-2); margin: 0 0 28px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+  }
+  h2 { font-size: 18px; margin: 0 0 10px; }
+  p { margin: 8px 0; color: var(--ink-2); }
+  ul { margin: 10px 0; padding-left: 20px; color: var(--ink-2); }
+  li { margin: 6px 0; }
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--coral-soft);
+    color: var(--coral-ink);
+    margin-left: 6px;
+  }
+  .badge.mint { background: var(--mint-soft); color: var(--mint-ink); }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--coral-soft);
+    color: var(--coral-ink);
+  }
+  small { color: var(--ink-3); }
+</style>
+</head>
+<body>
+  <h1>形象与素材说明</h1>
+  <p class="lead">澄镜支持在「声波光球」与「3D VRM 面试官」双引擎之间随时切换，所有渲染均在浏览器本地完成。面试官外观、性别、展示模式与音色均不参与能力评分。</p>
+
+  <section class="card">
+    <h2>1. 温暖教练声波光球（Warm Coach Voice Orb）<span class="badge mint">原创程序化图形</span></h2>
+    <p>声波光球采用澄镜自研的零外部资源 Canvas 2D 柔体谐波渲染算法，支持待机呼吸、说话声波涟漪、倾听径向电平环、思考星轨以及自然眨眼与微笑表情，尊重系统 <code>prefers-reduced-motion</code> 减少动效偏好。</p>
+  </section>
+
+  <section class="card">
+    <h2>2. 3D VRM 实时口型面试官模型许可</h2>
+    <p>三位预设面试官的 3D 形象基于 VRM 0.x / 1.0 开放规范模型驱动，由实时音频共振峰能量本地计算 5 元音口型（<code>aa / ih / ou / ee / oh</code>），不上传任何音频用于形象渲染：</p>
+    <ul>
+      <li>
+        <strong>林知（<code>/avatars/vrm/lin.vrm</code>）</strong>：源自 VRoid 官方预设示例模型 <em>Sendagaya Shino</em>（千駄ヶ谷篠，VRM 0.x），采用
+        <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0 1.0 Universal</a> 公共领域奉献许可<span class="badge mint">CC0</span>
+      </li>
+      <li>
+        <strong>沈言（<code>/avatars/vrm/shen.vrm</code>）</strong>：源自 VRoid 官方预设示例模型 <em>Sakurada Fumiriya</em>（桜田文リヤ，VRM 0.x），采用
+        <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0 1.0 Universal</a> 公共领域奉献许可<span class="badge mint">CC0</span>
+      </li>
+      <li>
+        <strong>陆遥（<code>/avatars/vrm/lu.vrm</code>）</strong>：源自 VRM Consortium / pixiv Inc. 官方规范示例模型 <em>VRM1_Constraint_Twist_Sample</em>（<code>(c) 2022 pixiv Inc.</code>，VRM 1.0），采用
+        <a href="https://vrm.dev/licenses/1.0/" target="_blank" rel="noreferrer">VRM Public License 1.0</a>（允许个人与企业商业使用、修改及再分发；禁止用于反社会或仇恨用途）<span class="badge">VRM Public License 1.0</span>
+      </li>
+    </ul>
+    <p>本地导入自定义 <code>.vrm</code>：你在界面中选择的本地 VRoid Studio <code>.vrm</code> 文件仅通过浏览器内存 <code>ObjectURL</code> 在本机加载渲染，不会上传至服务端。</p>
+  </section>
+
+  <section class="card">
+    <h2>3. 2D 角色肖像与运行时依赖</h2>
+    <ul>
+      <li><strong>卡通肖像与缩略图（<code>cartoon-v1/{lin,shen,lu}.png</code> 及 <code>*-thumb.webp</code>）</strong>：本项目制作的原创 AI 生成角色插画，用于轮次面试官卡片预览与静态回退。</li>
+      <li><strong>3D 渲染运行时</strong>：<code>three</code> 与 <code>@pixiv/three-vrm</code> 均采用 MIT License 开源许可。</li>
+    </ul>
+    <p><small>完整许可证元数据详见 <a href="/avatars/vrm/LICENSES.md">VRM LICENSES.md</a> 与 <a href="/avatars/ATTRIBUTION.md">ATTRIBUTION.md</a>。</small></p>
+  </section>
+</body>
+</html>
