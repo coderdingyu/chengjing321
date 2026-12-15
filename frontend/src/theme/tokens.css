@@ -1,0 +1,289 @@
+/* ============================================================
+   澄镜 v2 · Warm Coach (C 温暖浅色) + Warm Night (D 温暖夜色)
+   双主题现代教练设计系统令牌
+   ============================================================ */
+
+:root,
+[data-theme="warm"] {
+  color-scheme: light;
+
+  /* Typography */
+  --font-sans: Inter, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-display: Inter, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-editorial: Inter, "PingFang SC", system-ui, sans-serif;
+  --font-mono: Inter, "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* RGB channels for Tailwind <alpha-value> support */
+  --rgb-cream: 255 248 241;
+  --rgb-cream-100: 255 243 232;
+  --rgb-cream-200: 251 233 216;
+  --rgb-surface: 255 255 255;
+  --rgb-surface-raised: 255 255 255;
+  --rgb-surface-sunken: 255 243 232;
+  --rgb-line: 241 228 214;
+  --rgb-line-soft: 247 237 226;
+  --rgb-line-strong: 229 210 192;
+  --rgb-ink: 43 33 29;
+  --rgb-ink-2: 94 79 71;
+  --rgb-ink-3: 154 138 129;
+  --rgb-ink-4: 205 191 182;
+
+  --rgb-coral-50: 255 242 236;
+  --rgb-coral-100: 255 227 216;
+  --rgb-coral-200: 255 199 178;
+  --rgb-coral-300: 255 165 135;
+  --rgb-coral-400: 255 141 110;
+  --rgb-coral-500: 255 122 89;
+  --rgb-coral-600: 240 96 61;
+  --rgb-coral-700: 196 70 42;
+
+  --rgb-mint-50: 234 248 242;
+  --rgb-mint-100: 207 240 227;
+  --rgb-mint-200: 170 230 208;
+  --rgb-mint-300: 130 218 187;
+  --rgb-mint-400: 82 204 164;
+  --rgb-mint-500: 47 191 143;
+  --rgb-mint-600: 31 158 116;
+  --rgb-mint-700: 22 119 90;
+
+  --rgb-sky-50: 235 245 253;
+  --rgb-sky-100: 212 234 251;
+  --rgb-sky-200: 177 217 247;
+  --rgb-sky-300: 142 200 242;
+  --rgb-sky-400: 108 182 237;
+  --rgb-sky-500: 74 163 232;
+  --rgb-sky-600: 46 132 200;
+  --rgb-sky-700: 34 103 158;
+
+  --rgb-butter-50: 255 247 225;
+  --rgb-butter-100: 255 237 185;
+  --rgb-butter-200: 255 227 150;
+  --rgb-butter-300: 255 215 112;
+  --rgb-butter-400: 255 201 79;
+  --rgb-butter-500: 242 174 28;
+  --rgb-butter-600: 208 143 8;
+  --rgb-butter-700: 154 106 0;
+
+  /* Core semantic palette (C · Warm Coach) */
+  --bg: #fff8f1;
+  --bg-2: #fff3e8;
+  --bg-3: #fbe9d8;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #fff3e8;
+  --line: #f1e4d6;
+  --line-soft: #f7ede2;
+  --line-strong: #e5d2c0;
+  --border: #f1e4d6;
+
+  --ink: #2b211d;
+  --ink-2: #5e4f47;
+  --ink-3: #9a8a81;
+  --ink-4: #cdbfb6;
+
+  --coral: #ff7a59;
+  --coral-hover: #f0603d;
+  --coral-soft: #fff2ec;
+  --coral-ink: #c4462a;
+
+  --mint: #2fbf8f;
+  --mint-soft: #eaf8f2;
+  --mint-ink: #16775a;
+
+  --sky: #4aa3e8;
+  --sky-soft: #ebf5fd;
+  --sky-ink: #22679e;
+
+  --butter: #ffc94f;
+  --butter-soft: #fff7e1;
+  --butter-ink: #9a6a00;
+
+  /* Ambient & chart tokens */
+  --ambient-coral: rgba(255, 176, 140, 0.42);
+  --ambient-mint: rgba(130, 218, 187, 0.26);
+  --hero-gradient: linear-gradient(135deg, #ffe6d8 0%, #fff0e5 48%, #fff8f1 100%);
+  --radar-ring-even: #fffaf5;
+  --radar-ring-odd: #ffffff;
+  --skeleton-a: #f8eee4;
+  --skeleton-b: #fff7f0;
+
+  /* Legacy aliases for unmigrated pages & coach widgets */
+  --paper: var(--bg);
+  --paper-deep: var(--bg-3);
+  --ink-soft: var(--ink-2);
+  --ink-faint: var(--ink-2);
+  --muted: var(--ink-3);
+  --accent: var(--coral);
+  --accent-deep: var(--coral-ink);
+  --accent-soft: var(--coral-soft);
+  --accent-wash: rgba(255, 122, 89, 0.12);
+  --jade: var(--mint);
+  --jade-deep: var(--mint-ink);
+  --jade-soft: var(--mint-soft);
+  --gold: var(--butter-ink);
+  --gold-soft: var(--butter-soft);
+  --blue: var(--sky);
+  --blue-soft: var(--sky-soft);
+  --danger: #e04f3e;
+  --success: var(--mint);
+  --warning: var(--butter-ink);
+
+  /* Shape & warm shadows */
+  --r-xs: 10px;
+  --r-sm: 14px;
+  --r-md: 20px;
+  --r-lg: 24px;
+  --r-xl: 28px;
+  --r-pill: 9999px;
+
+  --shadow-soft: 0 1px 2px rgba(90, 50, 25, 0.04), 0 10px 28px -16px rgba(120, 64, 30, 0.16);
+  --shadow-lift: 0 2px 6px rgba(90, 50, 25, 0.05), 0 22px 44px -22px rgba(120, 64, 30, 0.28);
+  --shadow-coral: 0 12px 26px -10px rgba(255, 122, 89, 0.58);
+  --shadow-mint: 0 12px 26px -12px rgba(47, 191, 143, 0.48);
+  --shadow-sky: 0 12px 26px -12px rgba(74, 163, 232, 0.45);
+  --shadow-ink: 0 12px 24px -12px rgba(43, 33, 29, 0.42);
+  --shadow-paper: var(--shadow-soft);
+  --shadow-hard: var(--shadow-lift);
+  --shadow-hard-sm: var(--shadow-soft);
+
+  /* Layout */
+  --rail: 272px;
+  --gutter: clamp(16px, 2.8vw, 40px);
+  --maxw: 1160px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.75, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.48, 0.64, 1);
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 420ms;
+}
+
+/* ============================================================
+   D · Warm Night 温暖夜色深色主题
+   ============================================================ */
+[data-theme="warm-dark"],
+[data-theme="ink"] {
+  color-scheme: dark;
+
+  --rgb-cream: 23 19 17;
+  --rgb-cream-100: 30 24 21;
+  --rgb-cream-200: 38 31 27;
+  --rgb-surface: 33 27 24;
+  --rgb-surface-raised: 42 34 30;
+  --rgb-surface-sunken: 26 21 18;
+  --rgb-line: 56 46 41;
+  --rgb-line-soft: 45 37 33;
+  --rgb-line-strong: 78 64 57;
+  --rgb-ink: 247 239 232;
+  --rgb-ink-2: 200 183 172;
+  --rgb-ink-3: 142 125 115;
+  --rgb-ink-4: 92 78 70;
+
+  --rgb-coral-50: 64 42 35;
+  --rgb-coral-100: 82 49 39;
+  --rgb-coral-200: 114 63 48;
+  --rgb-coral-300: 184 96 72;
+  --rgb-coral-400: 235 118 89;
+  --rgb-coral-500: 255 131 100;
+  --rgb-coral-600: 255 150 122;
+  --rgb-coral-700: 255 180 158;
+
+  --rgb-mint-50: 36 52 43;
+  --rgb-mint-100: 44 68 55;
+  --rgb-mint-200: 54 96 78;
+  --rgb-mint-300: 72 156 125;
+  --rgb-mint-400: 64 185 145;
+  --rgb-mint-500: 56 207 160;
+  --rgb-mint-600: 82 220 176;
+  --rgb-mint-700: 124 229 195;
+
+  --rgb-sky-50: 38 46 55;
+  --rgb-sky-100: 46 58 72;
+  --rgb-sky-200: 58 82 108;
+  --rgb-sky-300: 86 138 186;
+  --rgb-sky-400: 92 162 220;
+  --rgb-sky-500: 94 178 242;
+  --rgb-sky-600: 120 194 248;
+  --rgb-sky-700: 154 209 250;
+
+  --rgb-butter-50: 58 47 31;
+  --rgb-butter-100: 74 59 36;
+  --rgb-butter-200: 106 83 44;
+  --rgb-butter-300: 188 150 72;
+  --rgb-butter-400: 255 209 102;
+  --rgb-butter-500: 255 196 77;
+  --rgb-butter-600: 255 214 118;
+  --rgb-butter-700: 255 224 138;
+
+  --bg: #171311;
+  --bg-2: #1e1815;
+  --bg-3: #261f1b;
+  --surface: #211b18;
+  --surface-raised: #2a221e;
+  --surface-sunken: #1b1613;
+  --line: #382e29;
+  --line-soft: #2d2521;
+  --line-strong: #4e4039;
+  --border: #382e29;
+
+  --ink: #f7efe8;
+  --ink-2: #c8b7ac;
+  --ink-3: #8e7d73;
+  --ink-4: #5c4e46;
+
+  --coral: #ff8364;
+  --coral-hover: #ff967a;
+  --coral-soft: rgba(255, 131, 100, 0.14);
+  --coral-ink: #ffb49e;
+
+  --mint: #38cfa0;
+  --mint-soft: rgba(56, 207, 160, 0.14);
+  --mint-ink: #7ce5c3;
+
+  --sky: #5eb2f2;
+  --sky-soft: rgba(94, 178, 242, 0.14);
+  --sky-ink: #9ad1fa;
+
+  --butter: #ffd166;
+  --butter-soft: rgba(255, 209, 102, 0.14);
+  --butter-ink: #ffe08a;
+
+  --ambient-coral: rgba(255, 131, 100, 0.14);
+  --ambient-mint: rgba(56, 207, 160, 0.1);
+  --hero-gradient: linear-gradient(135deg, #2e201b 0%, #261d19 52%, #211b18 100%);
+  --radar-ring-even: #261f1b;
+  --radar-ring-odd: #211b18;
+  --skeleton-a: #28201c;
+  --skeleton-b: #322823;
+
+  --paper: var(--bg);
+  --paper-deep: var(--bg-3);
+  --ink-soft: var(--ink-2);
+  --ink-faint: var(--ink-2);
+  --muted: var(--ink-3);
+  --accent: var(--coral);
+  --accent-deep: var(--coral-ink);
+  --accent-soft: var(--coral-soft);
+  --accent-wash: rgba(255, 131, 100, 0.16);
+  --jade: var(--mint);
+  --jade-deep: var(--mint-ink);
+  --jade-soft: var(--mint-soft);
+  --gold: var(--butter);
+  --gold-soft: var(--butter-soft);
+  --blue: var(--sky);
+  --blue-soft: var(--sky-soft);
+  --danger: #ff7b6b;
+  --success: var(--mint);
+  --warning: var(--butter);
+
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.32), 0 12px 30px -16px rgba(0, 0, 0, 0.62);
+  --shadow-lift: 0 2px 8px rgba(0, 0, 0, 0.42), 0 24px 48px -20px rgba(0, 0, 0, 0.74);
+  --shadow-coral: 0 12px 28px -10px rgba(255, 131, 100, 0.42);
+  --shadow-mint: 0 12px 26px -12px rgba(56, 207, 160, 0.36);
+  --shadow-sky: 0 12px 26px -12px rgba(94, 178, 242, 0.35);
+  --shadow-ink: 0 12px 24px -12px rgba(0, 0, 0, 0.72);
+  --shadow-paper: var(--shadow-soft);
+  --shadow-hard: var(--shadow-lift);
+  --shadow-hard-sm: var(--shadow-soft);
+}
