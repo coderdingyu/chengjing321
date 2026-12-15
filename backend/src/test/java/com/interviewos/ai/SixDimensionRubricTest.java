@@ -1,0 +1,16 @@
+package com.interviewos.ai;
+
+import org.junit.jupiter.api.Test;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
+
+class SixDimensionRubricTest {
+    Map<String,Object> raw(String answer){var dims=new ArrayList<Map<String,Object>>();for(String key:SixDimensionRubric.KEYS){var dim=new LinkedHashMap<String,Object>();dim.put("key",key);dim.put("score",key.equals("motivation")?null:3);dim.put("quote",key.equals("motivation")?"":answer);dim.put("reason","依据本次回答而非外貌或声音");dims.add(dim);}return Map.of("summary","有具体职责和验证方法","dimensions",dims,"gaps",List.of("比较替代方案"),"nextAction","独立解释一种备选方案","nextQuestion","你为什么选择这个方案？");}
+    @Test void FR_ROUND_04_uncoveredHasNoTotalAndForgedEvidenceCannotBeScored(){String answer="我负责缓存设计，先压测再观察错误率。";var r=SixDimensionRubric.validate(raw(answer),answer);assertNull(r.get("score"));assertEquals(5,r.get("coverage"));assertEquals(SixDimensionRubric.VERSION,r.get("rubricVersion"));var bad=raw(answer);CoachAiAdapter.maps(bad.get("dimensions")).get(0).put("quote","不存在的成果");assertThrows(com.interviewos.common.ApiException.class,()->SixDimensionRubric.validate(bad,answer));}
+    @Test void FR_ROUND_04_duplicateKeysAndFractionalScoresAreRejected(){String answer="我验证了回滚路径。";var data=raw(answer);var dims=CoachAiAdapter.maps(data.get("dimensions"));dims.get(1).put("key","knowledge");assertThrows(com.interviewos.common.ApiException.class,()->SixDimensionRubric.validate(data,answer));var other=raw(answer);CoachAiAdapter.maps(other.get("dimensions")).get(0).put("score",3.5);assertThrows(com.interviewos.common.ApiException.class,()->SixDimensionRubric.validate(other,answer));}
+    Map<String,Object> modelRaw(String answer){var raw=raw(answer);for(var dim:CoachAiAdapter.maps(raw.get("dimensions"))){dim.remove("quote");dim.put("evidenceId",dim.get("score")==null?null:"E1");}return raw;}
+    @Test void FR_ROUND_04_sixReviewRunsTwoIndependentPassesAndLegacyVersionRemains(){String answer="我负责缓存设计，先压测再观察错误率。";var gateway=mock(ModelGateway.class);when(gateway.configured()).thenReturn(true);when(gateway.json(anyString(),any(),eq(AiSchemas.SIX_REVIEW))).thenReturn(modelRaw(answer),modelRaw(answer));var result=new CoachAiAdapter(gateway).review(Map.of("rubricVersion",SixDimensionRubric.VERSION),answer);assertEquals(6,CoachAiAdapter.maps(result.get("dimensions")).size());verify(gateway,times(2)).json(anyString(),any(),eq(AiSchemas.SIX_REVIEW));assertEquals("coach-content-v3.0",CoachAiAdapter.RUBRIC);}
+    @Test void FR_ROUND_04_evidenceIdsResolveOnlyOriginalContiguousText(){String answer="我负责缓存设计。".repeat(60)+"😀我还没有验证线上负载。";var candidates=SixDimensionRubric.evidence(answer);assertTrue(candidates.size()>1);for(var candidate:candidates)assertEquals(candidate.get("quote"),answer.substring((int)candidate.get("start"),(int)candidate.get("end")));var raw=modelRaw(answer);var resolved=SixDimensionRubric.resolveEvidence(raw,candidates);assertEquals(candidates.get(0).get("quote"),CoachAiAdapter.maps(resolved.get("dimensions")).get(0).get("quote"));CoachAiAdapter.maps(raw.get("dimensions")).get(0).put("evidenceId","不存在的编号");assertThrows(com.interviewos.common.ApiException.class,()->SixDimensionRubric.resolveEvidence(raw,candidates));}
+}
